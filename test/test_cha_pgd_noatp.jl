@@ -67,11 +67,15 @@ end
     @test cha_rate_PGD(mt; pt..., ATP=2e-3) == cha_rate_PGD(mt; pt..., ATP=0.0)   # ATP-blind
 end
 
-@testset "PGD no_atp loss == cha_base loss on the ATP-free corpus (any ATP constants)" begin
-    # Every PGD corpus row has [ATP] = 0, so the two laws share one loss surface over the six
-    # shared coords: the cha_base ATP constants are inert there, whatever their value.
-    d = load_dataset(pgd_config())
-    @test all(c -> getfield(c, :ATP) == 0.0, d.concs)
+@testset "PGD no_atp loss == cha_base loss on the ATP-free rows (any ATP constants)" begin
+    # On rows with [ATP] = 0 the two laws share one loss surface over the six shared coords:
+    # the cha_base ATP constants are inert there, whatever their value. The bundled corpus
+    # carries ATP only in Cottreau 1975 Fig 15A (since 2026-11-30), so test on the ATP-free rows.
+    full = load_dataset(pgd_config())
+    keep = findall(c -> getfield(c, :ATP) == 0.0, full.concs)
+    @test 0 < length(keep) < nrows(full)
+    d = FitRateEquation.Dataset(full.concs[keep], full.rate[keep], full.group[keep],
+                                full.keq[keep], full.Et[keep])
     L0 = cha_centered_logratio_loss(:PGD, _pgd_mech(:no_atp), d, _PGD_NOATP_COORDS;
                                     variant=:no_atp)
     for (ka, ken) in ((1e-3, 1e-6), (1e-9, 1.0))

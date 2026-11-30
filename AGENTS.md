@@ -248,8 +248,8 @@ identical to Mode 1 (no extra pin) — PGD `:full_re` has no `Ki_NADPH` coord, s
 
 **PGD mode changes (2026-10-21).** Mode 3 (the 38 µM `Km_PGA` override) and Mode 2's
 soft 59 µM `Km_PGA` anchor were removed, along with the `anchors` penalty machinery that
-served only them; PGD Mode 2 also stopped pinning `Ki_ATP` (the PGD corpus has no ATP, so
-the pin was fit-inert). Run dirs written before this change (`package_version` < 0.8.0 in
+served only them; PGD Mode 2 also stopped pinning `Ki_ATP` (the PGD corpus then had no ATP,
+so the pin was fit-inert; since 2026-11-30 it carries ATP in Cottreau 1975 Fig 15A). Run dirs written before this change (`package_version` < 0.8.0 in
 `provenance.toml`) still carry `mode3` rows and plot normally; their Mode-2 values were fit
 under the old anchor.
 
@@ -601,12 +601,17 @@ data/                  bundled corpora: G6PD_all_EnzymeData.csv (byte copy of
                        1986 Fig 2a in, Beutler Fig 3 and Gordon 1994 Fig 1A/1B γ-lactone
                        analogue rows out),
                        PGD_EnzymeData_with_CO2.csv (PGD: byte copy of
-                       PPP_Experiments fitting/PGD/PGD_EnzymeData_with_CO2.csv, 375 rows /
-                       20 figures / 6 articles; the 400-row corpus minus Ceyhan 2005 Fig 6,
-                       which was assayed in 100 mM phosphate + 10 mM Mg2+ and has a 5-10x
-                       higher apparent Km_PGA than every other figure. Bundled 2026-10-22 as
-                       PGD_EnzymeData_with_CO2_no_Ceyhan.csv; renamed 2026-10-31 to match
-                       PPP_Experiments 9eab16c, contents unchanged)
+                       PPP_Experiments fitting/PGD/rate_eq/PGD_EnzymeData_with_CO2.csv,
+                       552 rows / 27 figures / 9 articles (480 forward + 72 reverse) since
+                       2026-11-30: adds Villet 1972 part 2, Topham 1986, Dallocchio 1985,
+                       Cottreau 1975 Fig 15A (ATP, the only ATP rows) and the zero-2,3-DPG
+                       lines of Cottreau Fig 14A-D, and merges Villet 1972 Fig 1A-1D into
+                       one group `Villet1972|1` (shared absolute axis). Phosphate-buffer
+                       figures stay out. Before 2026-11-30: 375 rows / 20 figures /
+                       6 articles, the 400-row corpus minus Ceyhan 2005 Fig 6 (100 mM
+                       phosphate + 10 mM Mg2+, apparent Km_PGA 5-10x every other figure),
+                       bundled 2026-10-22 and renamed 2026-10-31 to match PPP_Experiments
+                       9eab16c)
 bin/fitrateequation    CLI entry point (using FitRateEquation; cli_main(ARGS))
 test/                  regression suite (runtests.jl); test/fixtures/ holds the byte-identity
                        smoke references (see above)

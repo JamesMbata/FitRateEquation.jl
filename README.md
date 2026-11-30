@@ -148,8 +148,9 @@ are thin aliases for the deployed-law call, kept for discoverability.
 ATP-free G6PD variant drops the ATP-bearing rows) and names its output folder after it.
 The ATP-free PGD variant keeps every row: there the missing ATP term *is* the hypothesis
 being tested ("ATP does not inhibit PGD"), so ATP-bearing rows are the evidence for it. The
-bundled PGD corpus has no ATP rows, so on it `:no_atp` and the consensus law fit identically
-— the comparison tests ATP only on your own corpus with ATP data (`data_csv`).
+bundled PGD corpus has ATP rows in one figure only (Cottreau 1975 Fig 15A, 10 rows with ATP
+up to 2 mM), so the comparison rests on that figure; pass your own corpus with more ATP data
+through `data_csv` for a stronger test.
 
 Every call takes the same `smoke`, `nprocs`, and `outdir` keywords as in the
 [Quickstart](#4-quickstart), and any of these fits can be launched from the

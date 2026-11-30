@@ -141,7 +141,7 @@ _cells(enzyme::Symbol=:G6PD; variants::Vector{Symbol}=run_variants(enzyme)) =
 #   core constants. Wired to the :no_atp G6PD variant via `variant_profile` as its `row_filter`.
 #   (PGD :no_atp deliberately keeps ATP rows: there the ATP-free law IS the hypothesis under test,
 #   "ATP does not inhibit PGD", so ATP-bearing rows are the evidence for or against it. The
-#   bundled PGD corpus has none, so this matters only for a user corpus with ATP via data_csv.)
+#   bundled PGD corpus carries ATP only in Cottreau 1975 Fig 15A (10 rows, since 2026-11-30).)
 #
 #   Row filters operate on the canonical corpus DataFrame (read_corpus's output), NOT on
 #   the Dataset, so the rows that survive are exactly the rows snapshotted to
