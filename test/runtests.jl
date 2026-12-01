@@ -31,6 +31,7 @@ using Test
     # Run / outputs / modes / parallel determinism
     include("test_variant_profile.jl")
     include("test_symbol_entry.jl")
+    include("test_pga_filter.jl")
     include("test_run_fit.jl")
     include("test_outputs.jl")
     include("test_mode_agreement.jl")

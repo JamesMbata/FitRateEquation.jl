@@ -139,7 +139,7 @@ are thin aliases for the deployed-law call, kept for discoverability.
 | G6PD | Ablation — drops the E·G6P·NADPH dead-end | `fit_consensus_equation(:g6pd; variants=[:no_g6p_nadph_deadend])` |
 | G6PD | Ablation — drops both G6P dead-ends | `fit_consensus_equation(:g6pd; variants=[:no_g6p_both_deadends])` |
 | G6PD | Pure rapid-equilibrium form (conflation diagnostic; not deployable) | `fit_consensus_equation(:g6pd; variants=[:RE_rate_eq])` |
-| G6PD | Fully rapid-equilibrium, no dead ends and no ATP term — textbook reversible random Bi-Bi with NADPH as a plain competitive product (evaluation only; ATP-bearing rows filtered out) | `fit_consensus_equation(:g6pd; variants=[:full_re])` |
+| G6PD | Fully rapid-equilibrium, no dead ends and no ATP term — textbook reversible random Bi-Bi with NADPH as a plain competitive product (evaluation only; ATP-bearing and PGA-bearing rows filtered out) | `fit_consensus_equation(:g6pd; variants=[:full_re])` |
 | PGD | **Consensus law (not deployed; PentosePhosphatePathway.jl still uses an older C2 law)** — Topham Bi-Ter, steady-state Ru5P release | `run_pgd()` or `fit_consensus_equation(:pgd)` |
 | PGD | Fully rapid-equilibrium (evaluation only) | `fit_consensus_equation(:pgd; variants=[:full_re])` |
 | PGD | ATP-free — the consensus law with both ATP dead-ends removed (evaluation only; keeps every row) | `fit_consensus_equation(:pgd; variants=[:no_atp])` |
@@ -319,7 +319,7 @@ bind in either order, the chemical step is the only slow step, the products
 leave in a fixed order (the lactone first, then NADPH), and there are no
 inhibitor side-complexes and no ATP term. NADPH therefore slows the enzyme only
 by competing with NADP for the free enzyme. Because the law has no ATP term, the
-rows measured with ATP are left out of the fit. It fits five constants (the
+rows measured with ATP, and the rows measured with 6-phosphogluconate (PGA) present (the law has no PGA term either), are left out of the fit (from 0.11.1). It fits five constants (the
 NADP, G6P, NADPH and lactone dissociation constants, and the interaction factor
 `alpha` between the two substrate sites) and writes the same eight files into a
 folder labeled `G6PD_fullre_...`. It is an evaluation variant: nothing in the
