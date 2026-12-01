@@ -7,14 +7,14 @@ using FitRateEquation: variant_profile, drop_atp_rows
     @test p.row_filter === drop_atp_rows
     @test p.label == "noatp"
 
-    # :full_re labels the outdir but does not filter rows
+    # PGD :full_re fits with effectors off (no ATP coords), so it drops ATP-bearing rows too
     p = variant_profile(:PGD, :full_re)
-    @test p.row_filter === identity
+    @test p.row_filter === drop_atp_rows
     @test p.label == "fullre"
 
     # PGD :no_atp labels the outdir but keeps every row: the ATP-free law is the hypothesis
     # "ATP has no effect", so ATP-bearing rows are the data that test it (unlike G6PD :no_atp).
-    # The bundled PGD corpus has none; this matters for a user corpus with ATP (data_csv).
+    # The bundled PGD corpus carries ATP only in Cottreau 1975 Fig 15A.
     p = variant_profile(:PGD, :no_atp)
     @test p.row_filter === identity
     @test p.label == "noatp"

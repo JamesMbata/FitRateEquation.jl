@@ -145,7 +145,8 @@ are thin aliases for the deployed-law call, kept for discoverability.
 
 `variants` takes a Julia list `[...]`; each name is a Symbol (a leading colon, e.g.
 `:no_atp`). Selecting a variant automatically applies its data filter (e.g. the
-ATP-free G6PD variant drops the ATP-bearing rows) and names its output folder after it.
+ATP-free G6PD variant and the fully rapid-equilibrium PGD variant `:full_re`, whose law
+has no ATP term, drop the ATP-bearing rows) and names its output folder after it.
 The ATP-free PGD variant keeps every row: there the missing ATP term *is* the hypothesis
 being tested ("ATP does not inhibit PGD"), so ATP-bearing rows are the evidence for it. The
 bundled PGD corpus has ATP rows in one figure only (Cottreau 1975 Fig 15A, 10 rows with ATP

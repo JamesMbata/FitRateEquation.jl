@@ -392,8 +392,8 @@ There is no `run_g6pd_noatp` / `run_pgd_fullre`: use
   (fully-RE evaluation variant) + `:no_atp` (ATP-free `:cha_base`, evaluation variant;
   keeps every row). All are
   selected the same way — `fit_consensus_equation(:enzyme; variants=[…])` — with no
-  dedicated runners; each variant carries its own `row_filter`, so e.g. G6PD `:no_atp` drops
-  the ATP-bearing rows while the G6P dead-end ablations keep ATP a metabolite. The
+  dedicated runners; each variant carries its own `row_filter`, so e.g. G6PD `:no_atp` and
+  PGD `:full_re` (effectors off, since 2026-11-30) drop the ATP-bearing rows while the G6P dead-end ablations keep ATP a metabolite. The
   internal `fit_consensus_equation(cfg; variants=[…], row_filter=…)` method (a config
   object plus explicit filter) exposes a custom variant set / row filter for advanced
   in-package use. A `row_filter` is a `DataFrame -> DataFrame` function applied to the

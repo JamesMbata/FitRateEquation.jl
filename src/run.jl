@@ -138,7 +138,9 @@ _cells(enzyme::Symbol=:G6PD; variants::Vector{Symbol}=run_variants(enzyme)) =
 # ---------------------------------------------------------------------------------------
 #   Row filter for the ATP-free fit: drop any row carrying ATP (ATP > 0). The :no_atp law
 #   is ATP-blind, so ATP-inhibited rows would become forced-misfit residuals biasing the
-#   core constants. Wired to the :no_atp G6PD variant via `variant_profile` as its `row_filter`.
+#   core constants. Wired via `variant_profile` as the `row_filter` of the G6PD :no_atp variant
+#   and of PGD :full_re (effectors off: no ATP coords; its question is the RE binding topology,
+#   not ATP, so ATP rows would be forced misfits there; since 2026-11-30).
 #   (PGD :no_atp deliberately keeps ATP rows: there the ATP-free law IS the hypothesis under test,
 #   "ATP does not inhibit PGD", so ATP-bearing rows are the evidence for or against it. The
 #   bundled PGD corpus carries ATP only in Cottreau 1975 Fig 15A (10 rows, since 2026-11-30).)
@@ -158,7 +160,7 @@ end
 # call fit an ATP-blind law to ATP-bearing rows. Default: no filtering, no label.
 function variant_profile(enzyme::Symbol, variant::Symbol)
     enzyme === :G6PD && variant === :no_atp  && return (row_filter=drop_atp_rows, label="noatp")
-    enzyme === :PGD  && variant === :full_re && return (row_filter=identity,      label="fullre")
+    enzyme === :PGD  && variant === :full_re && return (row_filter=drop_atp_rows, label="fullre")
     enzyme === :PGD  && variant === :no_atp  && return (row_filter=identity,      label="noatp")
     return (row_filter=identity, label="")
 end
