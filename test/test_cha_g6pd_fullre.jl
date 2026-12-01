@@ -1,5 +1,5 @@
 using FitRateEquation
-using FitRateEquation: variant_profile, drop_atp_rows, modes_for
+using FitRateEquation: variant_profile, drop_atp_and_pga_rows, modes_for
 using EnzymeRates
 using DataFrames, CSV
 using Random
@@ -127,9 +127,9 @@ end
 @testset "variant_profile / modes_for" begin
     p = variant_profile(:G6PD, :full_re)
     @test p.label == "fullre"
-    @test p.row_filter === drop_atp_rows
-    df = DataFrame(ATP=[0.0, 1e-3, 0.0], Rate=[1.0, 2.0, 3.0])
-    @test p.row_filter(df).Rate == [1.0, 3.0]
+    @test p.row_filter === drop_atp_and_pga_rows
+    df = DataFrame(ATP=[0.0, 1e-3, 0.0, 0.0], PGA=[0.0, 0.0, 5e-5, 0.0], Rate=[1.0, 2.0, 3.0, 4.0])
+    @test p.row_filter(df).Rate == [1.0, 4.0]     # ATP row and PGA row both dropped
     @test modes_for(:G6PD, :full_re) == (:mode1,)
 end
 
