@@ -595,11 +595,20 @@ ext/FitRateEquationMakieExt.jl
                        (plot_consensus_fit), loads only when CairoMakie is loaded
 
 data/                  bundled corpora: G6PD_all_EnzymeData.csv (byte copy of
-                       PPP_Experiments fitting/G6PD/rate_eq/, 477 rows / 20 figures /
-                       6 articles as of 2026-11-06 (436 / 18 before Mbata2026 Figs 1B,
-                       1C were added); δ-lactone-only reverse data since 2026-11-03 — Beutler
-                       1986 Fig 2a in, Beutler Fig 3 and Gordon 1994 Fig 1A/1B γ-lactone
-                       analogue rows out),
+                       PPP_Experiments fitting/G6PD/rate_eq/G6PD_all_EnzymeData.csv at
+                       201dd3af, synced 2026-11-30: 890 rows / 37 figures / 13 articles.
+                       Mbata2026 Figs 1B/1C are now the in-house ATP plates (26-11-08,
+                       26-11-11), no longer the 26-11-04 NADPH plates; Ulusu 2012
+                       (phosphate buffer) out; 483 library-audit rows in (Adediran 1991,
+                       Birke 1989, Martinez-Rosas 2020, Ozer 2001/2002, Schachet 1976,
+                       Soldin 1968, Thompson 1976, Yoshida 1973). ATP > 0 in 46 rows
+                       (Mbata2026 1B/1C, Yoshida 1973 Fig 2). A [PGA] (uM) column is
+                       present (nonzero only as the constant 78.8 uM carryover in Beutler
+                       Fig 2a) but not mapped by g6pd_config, so fits ignore it.
+                       Before: 477 rows / 20 figures / 6 articles (2026-11-06);
+                       δ-lactone-only reverse data since 2026-11-03 — Beutler 1986 Fig 2a
+                       in, Beutler Fig 3 and Gordon 1994 Fig 1A/1B γ-lactone analogue
+                       rows out),
                        PGD_EnzymeData_with_CO2.csv (PGD: byte copy of
                        PPP_Experiments fitting/PGD/rate_eq/PGD_EnzymeData_with_CO2.csv,
                        552 rows / 27 figures / 9 articles (480 forward + 72 reverse) since
