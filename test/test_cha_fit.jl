@@ -272,9 +272,15 @@ end
     @test L_perfig_u ≈ L_scalar_u atol=0 rtol=0            # bit-identical
 
     # (B) Real corpus keq varies across figures -> per-figure differs from scalar median
-    #     (the reverse figures carry the difference; see design section 1).
-    L_perfig = FitRateEquation.ChaFit.cha_centered_logratio_loss(enzyme, mech, d, θ)                    # keq=nothing
-    L_scalar = FitRateEquation.ChaFit.cha_centered_logratio_loss(enzyme, mech, d, θ; keq=med)
+    #     (the reverse figures carry the difference; see design section 1). Scored on the
+    #     reverse rows (PGLn > 0) only: on the 890-row corpus (2026-11-30) the forward rows,
+    #     which are keq-insensitive, dilute the whole-corpus difference to ~1e-6 relative,
+    #     while each reverse figure differs by ~1e-4.
+    rev   = findall(c -> getfield(c, :PGLn) > 0, d.concs)
+    d_rev = FitRateEquation.Dataset(d.concs[rev], d.rate[rev], d.group[rev], d.keq[rev])
+    @test any(!=(med), d_rev.keq)
+    L_perfig = FitRateEquation.ChaFit.cha_centered_logratio_loss(enzyme, mech, d_rev, θ)                # keq=nothing
+    L_scalar = FitRateEquation.ChaFit.cha_centered_logratio_loss(enzyme, mech, d_rev, θ; keq=med)
     @test !isapprox(L_perfig, L_scalar; rtol=1e-6)
 
     # (C) Non-uniform keq WITHIN one figure -> error.

@@ -18,7 +18,7 @@ function pgd_config(; data_csv = joinpath(pkgdir(FitRateEquation), "data", "PGD_
             :CO2   => ("[CO2] (uM)",   :uM),
             :Ru5P  => ("[Ru5P] (uM)",  :uM),
             :NADPH => ("[NADPH] (uM)", :uM),
-            :ATP   => ("[ATP] (uM)",   :uM),   # zero-filled placeholder (Task 2)
+            :ATP   => ("[ATP] (uM)",   :uM),   # nonzero only in Cottreau 1975 Fig 15A
         ),
     )
 end

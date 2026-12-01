@@ -21,6 +21,8 @@ CO₂ → Ru5P → NADPH**. Because NADPH releases last it re-binds free E first
 > (PPP_Experiments `97acfee8`): the same corpus minus the phosphate-buffered Ceyhan 2005 Fig 6,
 > 375 rows / 20 figures / 6 articles. On 2026-10-31 it was renamed back to
 > `data/PGD_EnzymeData_with_CO2.csv` (contents unchanged) to match PPP_Experiments `9eab16c`.
+> On 2026-11-30 it was synced again, to the 552-row / 27-figure / 9-article corpus (see
+> AGENTS.md, `data/`), which also carries ATP rows (Cottreau 1975 Fig 15A).
 > The fitted constants, CV figures and the Weisz 6A–6D discussion have **not** been re-run;
 > treat them as historical until they are. The modes changed the same day: PGD Mode 3 and the
 > `Km_PGA` anchors used by Modes 2/3 below were retired, and `:full_re` now runs Mode 1 only
