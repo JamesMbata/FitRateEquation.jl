@@ -79,6 +79,36 @@ not deployed into `PentosePhosphatePathway.jl`. See
 [`docs/pgd_fullre_evaluation.md`](docs/pgd_fullre_evaluation.md) for the fit / CV /
 Holten findings and the α = 1 recommendation.
 
+G6PD has the matching **`:full_re`** variant (0.11.0; `fit_consensus_equation(:g6pd;
+variants=[:full_re])`). Mechanism: `_g6pd_consensus_noatp()`'s steps with **no dead ends**
+and NADPH release taken to its rapid-equilibrium limit (`⇌`), `regs=Symbol[]`
+(`_g6pd_fullre_core`, `src/enzymes/g6pd.jl`). Catalysis is the only SS step; release is
+ordered PGLn → NADPH, so NADPH binds free E and is a **competitive** product (one constant,
+`Kd_NADPH`, serves the forward inhibition and the reverse release). Coords
+`Kd_NADP, Kd_G6P, alpha, Kd_NADPH, Kd_6PGLn`; law `ChaLaws.cha_rate_G6PD_fullRE`
+(A = NADP, B = G6P, Q = NADPH, P = PGLn):
+
+```
+gAB = A·B/(α·Kd_NADP·Kd_G6P)        gQP = Q·P/(Kd_NADPH·Kd_6PGLn)
+D   = 1 + A/Kd_NADP + B/Kd_G6P + gAB + Q/Kd_NADPH + gQP
+kr  = kf·Kd_NADPH·Kd_6PGLn/(α·Kd_NADP·Kd_G6P·Keq)       (Haldane)
+v   = Et·(kf·gAB − kr·gQP)/D
+```
+
+Readoff `ChaInvert.cha_macro_readoffs_G6PD_fullRE`; deploy micro names `K_NADP_E`,
+`K_G6P_E`, `K_G6P_ENADP` (= α·Kd_G6P), `K_NADPH_E`, `K_PGLn_ENADPH` (no koff/kon). It is
+fiber-free (`C = 1`, `Km_NADP = α·Kd_NADP`, `Km_G6P = α·Kd_G6P`, both reported as derived
+rows), runs Mode 1 only, and drops ATP-bearing and PGA-bearing rows (`drop_atp_and_pga_rows`
+since 0.11.1: 890 → 822 rows on the bundled corpus; outdir label `fullre`). The law has no PGA
+term, and any PGA inhibition of G6PD is unconfirmed, so the 22 PGA > 0 rows (Beutler 1986 Fig 2a)
+would be forced misfits. `drop_pga_rows` is also usable alone: `fit_consensus_equation(:g6pd;
+variants=[:no_g6p_both_deadends], row_filter=FitRateEquation.drop_pga_rows)` drops the PGA rows but
+keeps the ATP rows (868 rows), for a law that has an ATP term. The report omits the koffQ block (no promoted release) and the
+`NOT DEPLOYABLE` banner never fires for it (it has neither `Ki_NADPH` nor `Km_NADPH_rev`);
+read `Kd_NADPH`'s class in `macro_constants.csv`. Every code path is guarded on
+`enzyme === :G6PD && variant === :full_re`, so the other G6PD variants are unchanged.
+Evaluation-only: not deployed into `PentosePhosphatePathway.jl` by this package.
+
 The numeric Cha laws are exactness-anchored against `EnzymeRates.rate_equation` for
 the real micro mechanism at **120/120 @ rtol 1e-10** — this exactness anchor is
 carried forward as the package's `test/test_cha_laws.jl` / `test_cha_pgd_laws.jl`
@@ -122,6 +152,7 @@ data-identifiable forward shape constants:
 | PGD  | `Kd_NADP`, `Kd_PGA`, `alpha`, `Kd_CO2`, `Ki_NADPH`, `Ki_ATP`, `Ki_ATP_EN`, `Km_NADPH_rev` |
 | PGD `:no_atp` | as `:cha_base` without `Ki_ATP`, `Ki_ATP_EN` |
 | PGD `:full_re` | `Kd_NADP`, `Kd_PGA`, `alpha`, `Kd_NADPH`, `Kd_Ru5P`, `Kd_CO2` |
+| G6PD `:full_re` | `Kd_NADP`, `Kd_G6P`, `alpha`, `Kd_NADPH`, `Kd_6PGLn` |
 
 The **apparent Michaelis constants** are NOT coords — they are **derived** readoffs
 `Km = alpha·Kd / C`, `C = 1+kf/release_rate` (`cha_apparent_km`): `Km_G6P` (G6PD);
@@ -237,8 +268,8 @@ ablation variant to be the deployed law outright).
 Each (enzyme, variant) is fit in **modes** (`modes_for`: `mode1, mode2`), written to
 separate, never-cross-ranked leaderboards. Pins are resolved structurally by
 `ChaFit.resolve_cha_pins`. `modes_for` drops Mode 2 for a variant it would leave
-identical to Mode 1 (no extra pin) — PGD `:full_re` has no `Ki_NADPH` coord, so it runs
-`mode1` only.
+identical to Mode 1 (no extra pin) — PGD and G6PD `:full_re` have no `Ki_NADPH` (or
+`Ki_ATP`) coord, so they run `mode1` only.
 
 - **Mode 1** — free fit. The data-only, family-agnostic headline. (G6PD pins
   `Km_NADPH_rev` in *all* modes only with the opt-in `anchor_reverse=true`.)
@@ -388,7 +419,8 @@ There is no `run_g6pd_noatp` / `run_pgd_fullre`: use
   ```
 - **Fit variants per enzyme:** G6PD `:SS_NADPH_release_rate_eq` (deploy) + `:no_atp`
   (ATP-free) + the dead-end-dropped ablations `:no_g6p_nadph_deadend`,
-  `:no_g6p_atp_deadend`, `:no_g6p_both_deadends`; PGD `:cha_base` (deploy) + `:full_re`
+  `:no_g6p_atp_deadend`, `:no_g6p_both_deadends` + `:full_re` (fully-RE, no dead ends, no
+  ATP; drops ATP and PGA rows); PGD `:cha_base` (deploy) + `:full_re`
   (fully-RE evaluation variant) + `:no_atp` (ATP-free `:cha_base`, evaluation variant;
   keeps every row). All are
   selected the same way — `fit_consensus_equation(:enzyme; variants=[…])` — with no
@@ -396,7 +428,8 @@ There is no `run_g6pd_noatp` / `run_pgd_fullre`: use
   PGD `:full_re` (effectors off, since 2026-11-30) drop the ATP-bearing rows while the G6P dead-end ablations keep ATP a metabolite. The
   internal `fit_consensus_equation(cfg; variants=[…], row_filter=…)` method (a config
   object plus explicit filter) exposes a custom variant set / row filter for advanced
-  in-package use. A `row_filter` is a `DataFrame -> DataFrame` function applied to the
+  in-package use; the symbol entry also takes `row_filter=` (0.11.1), which REPLACES the
+  variant-derived filter (e.g. `FitRateEquation.drop_pga_rows`). A `row_filter` is a `DataFrame -> DataFrame` function applied to the
   canonical corpus (`read_corpus`'s output) *before* the `Dataset` is built, so the
   rows it keeps are exactly the rows snapshotted to `fit_corpus.csv`
   (`drop_atp_rows` is the bundled example).
@@ -604,7 +637,9 @@ data/                  bundled corpora: G6PD_all_EnzymeData.csv (byte copy of
                        Soldin 1968, Thompson 1976, Yoshida 1973). ATP > 0 in 46 rows
                        (Mbata2026 1B/1C, Yoshida 1973 Fig 2). A [PGA] (uM) column is
                        present (nonzero only as the constant 78.8 uM carryover in Beutler
-                       Fig 2a) but not mapped by g6pd_config, so fits ignore it.
+                       Fig 2a, 22 rows). It is not a metabolite of g6pd_config (the rate-law
+                       coordinates ignore it); read_corpus exposes it as a Molar `PGA` column
+                       (config field `pga_col`) so `drop_pga_rows` can filter on it (0.11.1).
                        Before: 477 rows / 20 figures / 6 articles (2026-11-06);
                        δ-lactone-only reverse data since 2026-11-03 — Beutler 1986 Fig 2a
                        in, Beutler Fig 3 and Gordon 1994 Fig 1A/1B γ-lactone analogue

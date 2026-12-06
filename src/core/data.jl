@@ -97,6 +97,13 @@ function read_corpus(cfg)
     df.source       = string.(raw[!, cfg.article_col], "|", raw[!, cfg.fig_col])
     df.Apparent_Keq = _to_float.(raw[!, cfg.keq_col], NaN)
     hasproperty(raw, :X_axis_label) && (df.X_axis_label = string.(raw[!, "X_axis_label"]))
+    # Optional PGA column (cfg.pga_col, uM -> M), for corpora where PGA is NOT a metabolite of the
+    # rate law (G6PD): exposed as `df.PGA` so `drop_pga_rows` can drop PGA-bearing rows. Not a
+    # metabolite, so `d.concs` / the Dataset coordinates are unchanged. Skipped when the config
+    # already maps :PGA as a metabolite (PGD) so the column is never added twice.
+    if hasproperty(cfg, :pga_col) && !haskey(cfg.metabolites, :PGA) && cfg.pga_col in names(raw)
+        df.PGA = _to_float.(raw[!, cfg.pga_col], 0.0) ./ 1e6
+    end
     # Per-row enzyme concentration (M), read opportunistically from an OPTIONAL enzyme-conc
     # column (e.g. G6PD's "[G6PD] (nM)"). Absent => NaN (the absolute loss reads NaN as the
     # unit gauge, so this is inert for relative mode / corpora without the column). Assigned

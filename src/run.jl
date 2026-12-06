@@ -154,12 +154,37 @@ function drop_atp_rows(df::DataFrame)
     filter(r -> r.ATP <= 0.0, df)
 end
 
+# ---------------------------------------------------------------------------------------
+#   Row filter dropping every row with PGA > 0 (6-phosphogluconate present in the assay).
+#   The G6PD corpus carries a `[PGA] (uM)` column (22 rows, all Beutler 1986 Fig 2a, a 78.8 uM
+#   carryover as of 2026-11-30); no G6PD law here has a PGA term, and any PGA inhibition of
+#   G6PD is unconfirmed, so those rows would be forced misfits. `read_corpus` exposes the
+#   column as a Molar `PGA` column for G6PD without making PGA a metabolite (the Dataset and
+#   rate-law coordinates are unchanged). A corpus with no PGA column passes through unchanged.
+#   Not for PGD, where PGA is the substrate (and a metabolite column): it would drop every row.
+#   Like `drop_atp_rows` this is not exported; use it as `FitRateEquation.drop_pga_rows`, e.g.
+#   `fit_consensus_equation(:g6pd; variants=[:no_g6p_both_deadends], row_filter=FitRateEquation.drop_pga_rows)`
+#   for a fit that keeps the ATP rows (the law has an ATP term) but drops the PGA rows.
+# ---------------------------------------------------------------------------------------
+function drop_pga_rows(df::DataFrame)
+    hasproperty(df, :PGA) || return df
+    filter(r -> r.PGA <= 0.0, df)
+end
+
+# Both: ATP-bearing and PGA-bearing rows dropped, for a law with neither an ATP nor a PGA term
+# (G6PD :full_re). A named function (not a closure) so `_combined_row_filter_check`'s identity
+# comparison treats it as one filter.
+drop_atp_and_pga_rows(df::DataFrame) = drop_pga_rows(drop_atp_rows(df))
+
 # Per-(enzyme, variant) run profile: the row filter to apply to the corpus and the outdir
 # label suffix. Centralizes what the ATP-free / full-RE variant runs used to hardcode. Selecting a
 # variant now ALWAYS pulls its filter, closing the footgun where a bare variants=[:no_atp]
 # call fit an ATP-blind law to ATP-bearing rows. Default: no filtering, no label.
 function variant_profile(enzyme::Symbol, variant::Symbol)
     enzyme === :G6PD && variant === :no_atp  && return (row_filter=drop_atp_rows, label="noatp")
+    # G6PD :full_re has no ATP term either, so ATP-bearing rows would be forced misfits; it has no
+    # PGA term, so PGA-bearing rows (Beutler 1986 Fig 2a) are dropped too (since 0.11.1).
+    enzyme === :G6PD && variant === :full_re && return (row_filter=drop_atp_and_pga_rows, label="fullre")
     enzyme === :PGD  && variant === :full_re && return (row_filter=drop_atp_rows, label="fullre")
     enzyme === :PGD  && variant === :no_atp  && return (row_filter=identity,      label="noatp")
     return (row_filter=identity, label="")
@@ -307,7 +332,7 @@ end
 
 """
     fit_consensus_equation(enzyme::Symbol; variants, data_csv, smoke, outdir, nprocs,
-                           anchor_reverse, n_restarts, maxiter, maxtime, seed)
+                           anchor_reverse, n_restarts, maxiter, maxtime, seed, row_filter)
 
 The single entry point. `enzyme` is `:g6pd` or `:pgd` (case-insensitive). Selects the
 enzyme's deploy variant by default; pass `variants=[:no_atp]`, `[:full_re]`, `[:no_g6p_atp_deadend]`,
@@ -315,11 +340,15 @@ enzyme's deploy variant by default; pass `variants=[:no_atp]`, `[:full_re]`, `[:
 uses the fast plumbing budget. `data_csv` fits your own corpus (canonical columns required).
 Writes the eight artifacts to `outdir` (default `results/<LABEL>_<date>[_smoke]/`) and returns the
 results. `n_restarts`/`maxiter`/`maxtime` override the smoke→budget mapping when given.
+`row_filter` (a `DataFrame -> DataFrame` function, e.g. `FitRateEquation.drop_pga_rows`) replaces
+the variant-derived row filter when given; the rows it keeps are the rows fit and the rows written
+to `fit_corpus.csv`. Default `nothing`: use the selected variants' bundled filter.
 """
 function fit_consensus_equation(enzyme::Symbol; variants=nothing, data_csv=nothing,
         smoke::Bool=false, outdir=nothing, nprocs=nothing, anchor_reverse::Bool=false,
         n_restarts=nothing, maxiter=nothing, maxtime=nothing, seed::Int=1,
-        scale::Symbol=:relative, pins::Dict{Symbol,Float64}=Dict{Symbol,Float64}())
+        scale::Symbol=:relative, pins::Dict{Symbol,Float64}=Dict{Symbol,Float64}(),
+        row_filter=nothing)
     enz = _canonical_enzyme(enzyme)
     # Absolute scale is wired for G6PD only (PGD stays relative-only); no silent fallback.
     scale === :absolute && enz !== :G6PD &&
@@ -327,7 +356,8 @@ function fit_consensus_equation(enzyme::Symbol; variants=nothing, data_csv=nothi
     vars = variants === nothing ? run_variants(enz) : Vector{Symbol}(variants)
     ar   = anchor_reverse
     cfg  = _enzyme_config(enz, data_csv)
-    rf   = _combined_row_filter(enz, vars)
+    # A caller-supplied `row_filter` REPLACES the variant-derived filter (it is not composed with it).
+    rf   = row_filter === nothing ? _combined_row_filter(enz, vars) : row_filter
     label = length(vars) == 1 ? variant_profile(enz, vars[1]).label : ""
     b  = _budget(smoke)
     nr = n_restarts === nothing ? b.n_restarts : n_restarts
@@ -410,14 +440,17 @@ end
 # a fit/pinned coord). The apparent Km is read at ChaFit.CHA_DEPLOY_RELEASE_RATE, the rate the
 # law is fit and deployed at (micro_parameters.jl), and each is paired with the specificity
 # constant kcat/Km on the kf = 1 gauge (`kcatKm_*`, class :derived).
-_apparent_kms(enzyme::Symbol) =
+# G6PD :full_re also reports Km_NADP: with no fiber and no dead ends both substrate Km's are
+# the plain alpha·Kd readoffs, as for PGD.
+_apparent_kms(enzyme::Symbol, variant::Symbol=:_deploy) =
+    (enzyme === :G6PD && variant === :full_re) ? (:Km_G6P, :Km_NADP) :
     enzyme === :G6PD ? (:Km_G6P,) :
     enzyme === :PGD  ? (:Km_PGA, :Km_NADP) :
     ()
 
 function _apparent_km_rows(enzyme::Symbol, coords::AbstractDict, variant::Symbol)
     rows = NamedTuple[]
-    for which in _apparent_kms(enzyme)
+    for which in _apparent_kms(enzyme, variant)
         # :full_re is fiber-free (C = 1).
         km = ChaFit.cha_apparent_km(enzyme, coords, which; variant=variant)
         push!(rows, (name=which, value=km, class=:derived, ci=NaN))
@@ -604,8 +637,11 @@ function write_outputs(outdir, d, results; meta=nothing, name::AbstractString="G
                 println(io)
             end
         end
-        # Enzyme-specific resolved-decision blocks.
-        enzyme === :G6PD && _write_g6pd_koffq_block(io, results, d; anchor_reverse=anchor_reverse)
+        # Enzyme-specific resolved-decision blocks. The koffQ block profiles the promoted NADPH
+        # release, which G6PD :full_re does not have, so a :full_re-only run skips it.
+        if enzyme === :G6PD && !_g6pd_fullre_only(enzyme, results)
+            _write_g6pd_koffq_block(io, results, d; anchor_reverse=anchor_reverse)
+        end
         print(io, _report_note(enzyme, results))
     end
 end
@@ -631,11 +667,23 @@ function _write_g6pd_koffq_block(io, results, d; anchor_reverse::Bool=false)
     end
 end
 
+# True when every result is the G6PD :full_re variant (its report has no koffQ block and its
+# own NADPH note). A mixed-variant run keeps the existing G6PD blocks.
+_g6pd_fullre_only(enzyme::Symbol, results) =
+    enzyme === :G6PD && !isempty(results) && all(r -> r.variant === :full_re, results)
+
 # Enzyme-specific closing note for report.md. PGD/G6PD: the forward-Ki de-conflation caveat.
 # Both notes report the ACTUAL fitted Mode-1 cross-term Ki_NADPH and its class (fit directly,
 # not hardcoded), and G6PD also states where it sits relative to the 9-24 µM literature band.
 # Any other enzyme returns "" (no note).
 function _report_note(enzyme::Symbol, results)
+    _g6pd_fullre_only(enzyme, results) && return string(
+        "> **NADPH product inhibition (G6PD `:full_re`):** this law has no dead ends, so NADPH\n",
+        "> acts only as a competitive free-enzyme ligand, through the single constant `Kd_NADPH`\n",
+        "> (forward inhibition and reverse release are the same constant). There is no separate\n",
+        "> forward `Ki_NADPH` and no `Km_NADPH_rev`, so `anchor_reverse` and the NOT DEPLOYABLE\n",
+        "> banner do not apply: read `Kd_NADPH`'s class in the table above. The law is\n",
+        "> fiber-free (`C = 1`), so there is no koffQ block.\n")
     enzyme === :PGD && return string(
         "> **Forward `Ki_NADPH` de-conflation (PGD):** on the Cha law the forward product-\n",
         "> inhibition `Ki_NADPH` is read as the E·PGA dead-end cross term, decoupled from the\n",
