@@ -7,7 +7,7 @@ fitted_params = ["K_ATPinh_E", "K_ATPinh_EG6P", "K_G6P_E", "K_G6P_ENADP", "K_NAD
 metabolites = ["G6P", "NADP", "NADPH", "PGLn", "ATP"]
 parameters = ["K_ATPinh_E", "K_ATPinh_EG6P", "K_G6P_E", "K_G6P_ENADP", "K_NADPH_E", "K_NADPH_EG6P", "K_NADP_E", "K_PGLn_ENADPH", "k_EG6PNADP_to_ENADPHPGLn", "Keq", "E_total"]
 substrates = ["G6P", "NADP"]
-variant = "RE_rate_eq"
+variant = "re_atpE_atpEg6p_nadphEg6p"
 
     [[mechanisms.points]]
     keq = 13.7
@@ -329,7 +329,7 @@ fitted_params = ["K_ATPinh_E", "K_ATPinh_EG6P", "K_G6P_E", "K_G6P_ENADP", "K_NAD
 metabolites = ["G6P", "NADP", "NADPH", "PGLn", "ATP"]
 parameters = ["K_ATPinh_E", "K_ATPinh_EG6P", "K_G6P_E", "K_G6P_ENADP", "K_NADPH_EG6P", "K_NADP_E", "K_PGLn_ENADPH", "k_EG6PNADP_to_ENADPHPGLn", "koff_NADPH_E", "kon_NADPH_E", "Keq", "E_total"]
 substrates = ["G6P", "NADP"]
-variant = "SS_NADPH_release_rate_eq"
+variant = "ssNADPH_atpE_atpEg6p_nadphEg6p"
 
     [[mechanisms.points]]
     keq = 13.7
@@ -663,7 +663,7 @@ fitted_params = ["K_G6P_E", "K_G6P_ENADP", "K_NADPH_EG6P", "K_NADP_E", "K_PGLn_E
 metabolites = ["G6P", "NADP", "NADPH", "PGLn"]
 parameters = ["K_G6P_E", "K_G6P_ENADP", "K_NADPH_EG6P", "K_NADP_E", "K_PGLn_ENADPH", "k_EG6PNADP_to_ENADPHPGLn", "koff_NADPH_E", "kon_NADPH_E", "Keq", "E_total"]
 substrates = ["G6P", "NADP"]
-variant = "no_atp"
+variant = "ssNADPH_nadphEg6p"
 
     [[mechanisms.points]]
     keq = 13.7
@@ -949,7 +949,7 @@ fitted_params = ["K_ATPinh_E", "K_ATPinh_EG6P", "K_G6P_E", "K_G6P_ENADP", "K_NAD
 metabolites = ["G6P", "NADP", "NADPH", "PGLn", "ATP"]
 parameters = ["K_ATPinh_E", "K_ATPinh_EG6P", "K_G6P_E", "K_G6P_ENADP", "K_NADP_E", "K_PGLn_ENADPH", "k_EG6PNADP_to_ENADPHPGLn", "koff_NADPH_E", "kon_NADPH_E", "Keq", "E_total"]
 substrates = ["G6P", "NADP"]
-variant = "no_g6p_nadph_deadend"
+variant = "ssNADPH_atpE_atpEg6p"
 
     [[mechanisms.points]]
     keq = 13.7
@@ -1265,7 +1265,7 @@ fitted_params = ["K_ATPinh_E", "K_G6P_E", "K_G6P_ENADP", "K_NADPH_EG6P", "K_NADP
 metabolites = ["G6P", "NADP", "NADPH", "PGLn", "ATP"]
 parameters = ["K_ATPinh_E", "K_G6P_E", "K_G6P_ENADP", "K_NADPH_EG6P", "K_NADP_E", "K_PGLn_ENADPH", "k_EG6PNADP_to_ENADPHPGLn", "koff_NADPH_E", "kon_NADPH_E", "Keq", "E_total"]
 substrates = ["G6P", "NADP"]
-variant = "no_g6p_atp_deadend"
+variant = "ssNADPH_atpE_nadphEg6p"
 
     [[mechanisms.points]]
     keq = 13.7
@@ -1581,7 +1581,7 @@ fitted_params = ["K_ATPinh_E", "K_G6P_E", "K_G6P_ENADP", "K_NADP_E", "K_PGLn_ENA
 metabolites = ["G6P", "NADP", "NADPH", "PGLn", "ATP"]
 parameters = ["K_ATPinh_E", "K_G6P_E", "K_G6P_ENADP", "K_NADP_E", "K_PGLn_ENADPH", "k_EG6PNADP_to_ENADPHPGLn", "koff_NADPH_E", "kon_NADPH_E", "Keq", "E_total"]
 substrates = ["G6P", "NADP"]
-variant = "no_g6p_both_deadends"
+variant = "ssNADPH_atpE"
 
     [[mechanisms.points]]
     keq = 13.7
@@ -1879,7 +1879,7 @@ fitted_params = ["K_ATPinh_E", "K_ATPinh_ENADP", "K_CO2_ENADPHRu5P", "K_NADPH_E"
 metabolites = ["NADP", "PGA", "CO2", "NADPH", "Ru5P", "ATP"]
 parameters = ["K_ATPinh_E", "K_ATPinh_ENADP", "K_CO2_ENADPHRu5P", "K_NADPH_E", "K_NADP_E", "K_NADP_EPGA", "K_PGA_E", "K_Ru5P_ENADPH", "k_ENADPPGA_to_ECO2NADPHRu5P", "Keq", "E_total"]
 substrates = ["NADP", "PGA"]
-variant = "RE_rate_eq"
+variant = "re_atpE_atpEnadp"
 
     [[mechanisms.points]]
     keq = 0.079
@@ -2213,7 +2213,7 @@ fitted_params = ["K_ATPinh_E", "K_ATPinh_ENADP", "K_CO2_ENADPHRu5P", "K_NADP_E",
 metabolites = ["NADP", "PGA", "CO2", "NADPH", "Ru5P", "ATP"]
 parameters = ["K_ATPinh_E", "K_ATPinh_ENADP", "K_CO2_ENADPHRu5P", "K_NADP_E", "K_NADP_EPGA", "K_PGA_E", "k_ENADPPGA_to_ECO2NADPHRu5P", "koff_NADPH_E", "koff_Ru5P_ENADPH", "kon_NADPH_E", "kon_Ru5P_ENADPH", "Keq", "E_total"]
 substrates = ["NADP", "PGA"]
-variant = "SS_NADPH_release_rate_eq"
+variant = "ssRu5P_ssNADPH_atpE_atpEnadp"
 
     [[mechanisms.points]]
     keq = 0.079
@@ -2571,7 +2571,7 @@ fitted_params = ["K_ATPinh_E", "K_ATPinh_ENADP", "K_CO2_ENADPHRu5P", "K_NADPH_E"
 metabolites = ["NADP", "PGA", "CO2", "NADPH", "Ru5P", "ATP"]
 parameters = ["K_ATPinh_E", "K_ATPinh_ENADP", "K_CO2_ENADPHRu5P", "K_NADPH_E", "K_NADPH_EPGA", "K_NADP_E", "K_NADP_EPGA", "K_PGA_E", "K_Ru5P_ENADPH", "k_ENADPPGA_to_ECO2NADPHRu5P", "Keq", "E_total"]
 substrates = ["NADP", "PGA"]
-variant = "+NADPH_deadend_rate_eq"
+variant = "re_atpE_atpEnadp_nadphEpga"
 
     [[mechanisms.points]]
     keq = 0.079
@@ -2923,7 +2923,7 @@ fitted_params = ["K_ATPinh_E", "K_ATPinh_ENADP", "K_CO2_ENADPHRu5P", "K_NADPH_E"
 metabolites = ["NADP", "PGA", "CO2", "NADPH", "Ru5P", "ATP"]
 parameters = ["K_ATPinh_E", "K_ATPinh_ENADP", "K_CO2_ENADPHRu5P", "K_NADPH_E", "K_NADPH_EPGA", "K_NADP_E", "K_NADP_EPGA", "K_PGA_E", "k_ENADPPGA_to_ECO2NADPHRu5P", "koff_Ru5P_ENADPH", "kon_Ru5P_ENADPH", "Keq", "E_total"]
 substrates = ["NADP", "PGA"]
-variant = "cha_base"
+variant = "ssRu5P_atpE_atpEnadp_nadphEpga"
 
     [[mechanisms.points]]
     keq = 0.079
@@ -3287,7 +3287,7 @@ fitted_params = ["K_CO2_ENADPHRu5P", "K_NADPH_E", "K_NADP_E", "K_NADP_EPGA", "K_
 metabolites = ["NADP", "PGA", "CO2", "NADPH", "Ru5P"]
 parameters = ["K_CO2_ENADPHRu5P", "K_NADPH_E", "K_NADP_E", "K_NADP_EPGA", "K_PGA_E", "K_Ru5P_ENADPH", "k_ENADPPGA_to_ECO2NADPHRu5P", "Keq", "E_total"]
 substrates = ["NADP", "PGA"]
-variant = "full_re"
+variant = "re"
 
     [[mechanisms.points]]
     keq = 0.079

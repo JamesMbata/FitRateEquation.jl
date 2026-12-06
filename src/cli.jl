@@ -10,7 +10,7 @@ Usage: fitrateequation <subcommand> [flags]
   plot <run_dir>                  Render the fitted law over the corpus (needs CairoMakie)
   help                            Show this message
 Flags: --smoke  --nprocs N  --outdir DIR  --data CSV  --variant NAME  --scale MODE
-  --variant NAME  Fit an alternative rate law (e.g. no_atp, full_re, no_g6p_atp_deadend)
+  --variant NAME  Fit an alternative rate law by its mechanism name (e.g. ssNADPH_atpE, ssNADPH_nadphEg6p, re)
   --data CSV      Fit your own corpus (canonical columns required)
   --scale MODE    relative (default) or absolute (G6PD only; needs a [G6PD] (nM) column)
 """

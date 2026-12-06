@@ -267,7 +267,8 @@ function FitRateEquation.plot_consensus_fit(run_dir::AbstractString)
 
     cells = unique(collect(zip(mc.variant, mc.mode)))
     for (variant_s, mode_s) in cells
-        variant = Symbol(variant_s); mode = Symbol(mode_s)
+        # An old run directory carries pre-0.12.0 names; resolve to the canonical name (warns once).
+        variant = FitRateEquation.canonical_variant(enzyme, Symbol(variant_s)); mode = Symbol(mode_s)
         out_png = joinpath(plots_dir, "$(variant_s)_$(mode_s)_fit.png")
         @printf("\n%s / %s\n", variant_s, mode_s)
         try

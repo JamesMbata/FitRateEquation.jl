@@ -41,7 +41,7 @@ end
 
 @testset "cha_deploy_micro reproduces the fitted Cha law (PGD, rtol 1e-9)" begin
     vs = FitRateEquation.consensus_variants(:PGD)
-    m  = vs[findfirst(v -> Symbol(v.name) === :cha_base, vs)].mech
+    m  = vs[findfirst(v -> Symbol(v.name) === :ssRu5P_atpE_atpEnadp_nadphEpga, vs)].mech
     mets = EnzymeRates.metabolites(m)
     for _ in 1:8
         logθ = -3 .+ 2 .* rand(length(free_params(m))); keq = 10.0

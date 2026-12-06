@@ -84,7 +84,7 @@ end
 #   n_reverse    : count of PGLn>0 rows up-weighted.
 # -----------------------------------------------------------------------------------------
 function koffq_hybrid_report(mech, d::Dataset;
-                             variant::Symbol = :SS_NADPH_release_rate_eq,
+                             variant::Symbol = FitRateEquation.G6PD_LAWS.SS_NADPH_release_rate_eq,
                              anchor_reverse::Bool = false)
     rev_idx = _pgln_rows(d)
     n_reverse = length(rev_idx)

@@ -16,7 +16,7 @@ using FitRateEquation.ChaFit: CHA_KDRU_DEFAULT, CHA_DEPLOY_RELEASE_RATE, CHA_ABS
 function cha_haldane_kr(enzyme::Symbol, coords::AbstractDict; keq::Real, release_rate::Real,
                         kf::Real, release_eq::Real = _default_release_eq(enzyme, coords),
                         variant::Symbol = :_deploy)
-    if enzyme === :PGD && variant === :full_re
+    if enzyme === :PGD && variant === :re
         return coords[:Kd_NADPH] * coords[:Kd_Ru5P] * coords[:Kd_CO2] * kf /
                (coords[:Kd_NADP] * coords[:Kd_PGA] * coords[:alpha] * keq)
     end
@@ -47,7 +47,7 @@ function cha_macro_tuple(enzyme::Symbol, coords::AbstractDict; keq::Real,
                          release_eq::Real = _default_release_eq(enzyme, coords),
                          kr::Union{Nothing,Real} = nothing,
                          variant::Symbol = :_deploy)
-    if enzyme === :PGD && variant === :full_re
+    if enzyme === :PGD && variant === :re
         krv = kr === nothing ?
             cha_haldane_kr(enzyme, coords; keq=keq, release_rate=release_rate, kf=kf,
                            release_eq=release_eq, variant=variant) : kr
@@ -118,7 +118,7 @@ function _cha_row_logratios!(logratio, enzyme::Symbol, mech, d::Dataset, coords:
                              release_eq::Real = _default_release_eq(enzyme, coords),
                              kr::Union{Nothing,Real} = nothing, variant::Symbol = :_deploy)
     cha_rate_enz = enzyme === :G6PD ? ChaLaws.cha_rate_G6PD :
-                   enzyme === :PGD  ? (variant === :full_re ? ChaLaws.cha_rate_PGD_fullRE :
+                   enzyme === :PGD  ? (variant === :re ? ChaLaws.cha_rate_PGD_fullRE :
                                                               ChaLaws.cha_rate_PGD) :
                    error("_cha_row_logratios!: unknown enzyme $enzyme")
     penalty = 0.0

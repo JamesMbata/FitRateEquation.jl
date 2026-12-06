@@ -20,9 +20,9 @@ using FitRateEquation.ChaDeploy
 # Per-variant expectations: which of {Ki_NADPH, Ki_ATP, Ki_ATP_EG} survive as coords, and the
 # anchor_reverse convention each is fit with (informational here; enforced at fit_consensus_equation call time).
 const _DEADEND_VARIANTS = [
-    (name=:no_g6p_nadph_deadend, has_nadph=false, has_atp=true,  has_atp_eg=true),
-    (name=:no_g6p_atp_deadend,   has_nadph=true,  has_atp=true,  has_atp_eg=false),
-    (name=:no_g6p_both_deadends, has_nadph=false, has_atp=true,  has_atp_eg=false),
+    (name=:ssNADPH_atpE_atpEg6p, has_nadph=false, has_atp=true,  has_atp_eg=true),
+    (name=:ssNADPH_atpE_nadphEg6p,   has_nadph=true,  has_atp=true,  has_atp_eg=false),
+    (name=:ssNADPH_atpE, has_nadph=false, has_atp=true,  has_atp_eg=false),
 ]
 
 _expected_coords(v) = Set(vcat(
@@ -32,7 +32,7 @@ _expected_coords(v) = Set(vcat(
     v.has_atp_eg ? [:Ki_ATP_EG] : Symbol[],
 ))
 
-# Both-product grid including ATP (all 3 variants keep ATP as a metabolite, unlike :no_atp) —
+# Both-product grid including ATP (all 3 variants keep ATP as a metabolite, unlike :ssNADPH_nadphEg6p) —
 # same shape as test_cha_laws.jl's v2 exactness grid.
 const _GRID = [
     (; NADP=5e-6, G6P=40e-6, NADPH=0.0,  PGLn=0.0,  ATP=0.0),
@@ -51,10 +51,10 @@ for v in _DEADEND_VARIANTS
         names = [Symbol(x.name) for x in vs]
         @test vname in names
         # Pre-existing deploy variant indices are unchanged.
-        @test Symbol(vs[1].name) === :RE_rate_eq
-        @test Symbol(vs[2].name) === :SS_NADPH_release_rate_eq
+        @test Symbol(vs[1].name) === :re_atpE_atpEg6p_nadphEg6p
+        @test Symbol(vs[2].name) === :ssNADPH_atpE_atpEg6p_nadphEg6p
         m = vs[findfirst(x -> Symbol(x.name) === vname, vs)].mech
-        @test :ATP in EnzymeRates.metabolites(m)     # unlike :no_atp, ATP stays a metabolite
+        @test :ATP in EnzymeRates.metabolites(m)     # unlike :ssNADPH_nadphEg6p, ATP stays a metabolite
         @test :NADPH in EnzymeRates.metabolites(m)
     end
 
@@ -102,7 +102,7 @@ for v in _DEADEND_VARIANTS
         v.has_atp_eg || @test isinf(m.Ki_ATP_EG)
         v.has_atp    && @test m.Ki_ATP == 1.5e-3
         # Neither ATP nor NADPH remains a pure regulator once any release/dead-end channel
-        # stays live, so (unlike :no_atp's clean rate-invariance check) the exactness gate
+        # stays live, so (unlike :ssNADPH_nadphEg6p's clean rate-invariance check) the exactness gate
         # above -- which anchors against the TRUE micro mechanism lacking the dropped step --
         # is the load-bearing correctness proof here; this testset only checks the readoffs.
     end

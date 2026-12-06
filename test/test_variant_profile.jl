@@ -2,25 +2,30 @@ using Test, FitRateEquation
 using FitRateEquation: variant_profile, drop_atp_rows
 
 @testset "variant_profile" begin
-    # :no_atp carries the ATP row filter and the "noatp" outdir label
-    p = variant_profile(:G6PD, :no_atp)
+    # The ATP-free G6PD law (pre-0.12.0 :no_atp) carries the ATP row filter; the outdir label is
+    # the canonical law name for any law but the default.
+    p = variant_profile(:G6PD, :ssNADPH_nadphEg6p)
     @test p.row_filter === drop_atp_rows
-    @test p.label == "noatp"
+    @test p.label == "ssNADPH_nadphEg6p"
 
-    # PGD :full_re fits with effectors off (no ATP coords), so it drops ATP-bearing rows too
-    p = variant_profile(:PGD, :full_re)
+    # PGD fully-RE (pre-0.12.0 :full_re) fits with effectors off (no ATP coords), so it drops
+    # ATP-bearing rows too.
+    p = variant_profile(:PGD, :re)
     @test p.row_filter === drop_atp_rows
-    @test p.label == "fullre"
+    @test p.label == "re"
 
-    # PGD :no_atp labels the outdir but keeps every row: the ATP-free law is the hypothesis
-    # "ATP has no effect", so ATP-bearing rows are the data that test it (unlike G6PD :no_atp).
-    # The bundled PGD corpus carries ATP only in Cottreau 1975 Fig 15A.
-    p = variant_profile(:PGD, :no_atp)
+    # PGD ATP-free (pre-0.12.0 :no_atp) is labelled but keeps every row: the ATP-free law is the
+    # hypothesis "ATP has no effect", so ATP-bearing rows are the data that test it (unlike the
+    # G6PD ATP-free law). The bundled PGD corpus carries ATP only in Cottreau 1975 Fig 15A.
+    p = variant_profile(:PGD, :ssRu5P_nadphEpga)
     @test p.row_filter === identity
-    @test p.label == "noatp"
+    @test p.label == "ssRu5P_nadphEpga"
 
-    # deploy / any other variant: no filter, no label
-    @test variant_profile(:G6PD, :SS_NADPH_release_rate_eq) == (row_filter=identity, label="")
-    @test variant_profile(:PGD, :cha_base) == (row_filter=identity, label="")
-    @test variant_profile(:G6PD, :no_g6p_atp_deadend) == (row_filter=identity, label="")
+    # The default law has no label (a run naming no variant keeps the plain folder), and the
+    # other laws are unfiltered but labelled with their names.
+    @test variant_profile(:G6PD, :ssNADPH_atpE_atpEg6p_nadphEg6p) == (row_filter=identity, label="")
+    @test variant_profile(:PGD, :ssRu5P_atpE_atpEnadp_nadphEpga) == (row_filter=identity, label="")
+    @test variant_profile(:G6PD, :default) == (row_filter=identity, label="")
+    @test variant_profile(:G6PD, :ssNADPH_atpE_nadphEg6p) ==
+          (row_filter=identity, label="ssNADPH_atpE_nadphEg6p")
 end

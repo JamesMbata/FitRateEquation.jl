@@ -48,10 +48,10 @@ end
                      length(FitRateEquation._cv_folds(d, :figure))
     tasks = FitRateEquation._build_tasks(cells, d; seed=1)
 
-    # Deploy-variant-only: G6PD = 1 variant (:SS_NADPH_release_rate_eq) × 2 modes = 2 cells;
+    # Deploy-variant-only: G6PD = 1 variant (:ssNADPH_atpE_atpEg6p_nadphEg6p) × 2 modes = 2 cells;
     # n_cells × (1 + n_article_folds + n_figure_folds) tasks.
     @test length(cells) == 2
-    @test all(v === :SS_NADPH_release_rate_eq for (v, _, _) in cells)
+    @test all(v === :ssNADPH_atpE_atpEg6p_nadphEg6p for (v, _, _) in cells)
     @test length(tasks) == length(cells) * (1 + n_folds)
 
     allrows = collect(1:nrows(d))

@@ -36,9 +36,9 @@ _points(lo, hi, n; seed=1) = (rng = MersenneTwister(seed);
                               [lo .+ (hi .- lo) .* rand(rng, length(lo)) for _ in 1:n])
 
 const _RELATIVE_CASES = [
-    (:G6PD, :SS_NADPH_release_rate_eq), (:G6PD, :RE_rate_eq), (:G6PD, :no_atp),
-    (:G6PD, :no_g6p_nadph_deadend), (:G6PD, :no_g6p_atp_deadend), (:G6PD, :no_g6p_both_deadends),
-    (:PGD, :cha_base), (:PGD, :no_atp), (:PGD, :full_re)]
+    (:G6PD, :ssNADPH_atpE_atpEg6p_nadphEg6p), (:G6PD, :re_atpE_atpEg6p_nadphEg6p), (:G6PD, :ssNADPH_nadphEg6p),
+    (:G6PD, :ssNADPH_atpE_atpEg6p), (:G6PD, :ssNADPH_atpE_nadphEg6p), (:G6PD, :ssNADPH_atpE),
+    (:PGD, :ssRu5P_atpE_atpEnadp_nadphEpga), (:PGD, :ssRu5P_nadphEpga), (:PGD, :re)]
 
 _corpus(enzyme) = load_dataset(enzyme === :G6PD ? g6pd_config() : pgd_config())
 
@@ -55,7 +55,7 @@ _corpus(enzyme) = load_dataset(enzyme === :G6PD ? g6pd_config() : pgd_config())
     end
     @testset "pinned coordinates are ignored at their pinned values" begin
         for enzyme in (:G6PD, :PGD)
-            variant = enzyme === :G6PD ? :SS_NADPH_release_rate_eq : :cha_base
+            variant = enzyme === :G6PD ? :ssNADPH_atpE_atpEg6p_nadphEg6p : :ssRu5P_atpE_atpEnadp_nadphEpga
             d = _corpus(enzyme)
             syms = cha_coords(enzyme, variant)
             lo, hi = cha_coord_bounds(enzyme, variant)
@@ -79,7 +79,7 @@ _corpus(enzyme) = load_dataset(enzyme === :G6PD ? g6pd_config() : pgd_config())
         end
     end
     @testset "wrong-signed rows take the same penalty path" begin
-        for (enzyme, variant) in ((:G6PD, :SS_NADPH_release_rate_eq), (:PGD, :cha_base))
+        for (enzyme, variant) in ((:G6PD, :ssNADPH_atpE_atpEg6p_nadphEg6p), (:PGD, :ssRu5P_atpE_atpEnadp_nadphEpga))
             d = _with_wrong_signs(_corpus(enzyme))
             syms = cha_coords(enzyme, variant)
             lo, hi = cha_coord_bounds(enzyme, variant)
@@ -157,7 +157,7 @@ end
     end
     @testset "row log-ratios and groups" begin
         d = _with_wrong_signs(_corpus(:PGD))
-        for c in dict_points(:PGD, :cha_base; n=3)
+        for c in dict_points(:PGD, :ssRu5P_atpE_atpEnadp_nadphEpga; n=3)
             a = fill(NaN, nrows(d)); b = fill(NaN, nrows(d))
             pa, ga = ChaFit._cha_row_logratios!(a, :PGD, nothing, d, c)
             pb, gb = FrozenChaLoss._cha_row_logratios!(b, :PGD, nothing, d, c)
@@ -185,8 +185,8 @@ end
 @testset "seeded fit follows the frozen CMA-ES path" begin
     # A small iteration budget and a huge time budget: maxtime never binds, so the stopping
     # point depends only on the values the objective returns.
-    for (enzyme, variant, pins) in ((:G6PD, :SS_NADPH_release_rate_eq, _NOPINS),
-                                    (:PGD, :cha_base, resolve_cha_pins(:PGD, :cha_base, :mode2)))
+    for (enzyme, variant, pins) in ((:G6PD, :ssNADPH_atpE_atpEg6p_nadphEg6p, _NOPINS),
+                                    (:PGD, :ssRu5P_atpE_atpEnadp_nadphEpga, resolve_cha_pins(:PGD, :ssRu5P_atpE_atpEnadp_nadphEpga, :mode2)))
         d = _corpus(enzyme)
         syms = cha_coords(enzyme, variant)
         lo, hi = cha_coord_bounds(enzyme, variant)
@@ -232,7 +232,7 @@ _allocs(o, u) = (o(u); @allocated o(u))
     @testset "with pins" begin
         d = _corpus(:G6PD); syms = cha_coords(:G6PD)
         lo, hi = cha_coord_bounds(:G6PD)
-        o = _cha_objective(:G6PD, d, syms, resolve_cha_pins(:G6PD, :SS_NADPH_release_rate_eq, :mode2))
+        o = _cha_objective(:G6PD, d, syms, resolve_cha_pins(:G6PD, :ssNADPH_atpE_atpEg6p_nadphEg6p, :mode2))
         @test _allocs(o, first(_points(lo, hi, 1))) == 0
     end
     @testset "absolute scale" begin

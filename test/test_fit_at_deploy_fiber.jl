@@ -74,8 +74,8 @@ end
 end
 
 @testset "emitted constants reproduce the reported in-sample loss ($enzyme)" for (enzyme, cfg, variants) in (
-        (:G6PD, g6pd_config(), [:no_g6p_both_deadends, :no_g6p_atp_deadend]),
-        (:PGD,  pgd_config(),  [:cha_base, :no_atp]))
+        (:G6PD, g6pd_config(), [:ssNADPH_atpE, :ssNADPH_atpE_nadphEg6p]),
+        (:PGD,  pgd_config(),  [:ssRu5P_atpE_atpEnadp_nadphEpga, :ssRu5P_nadphEpga]))
     outdir = mktempdir()
     d, mechs, res = _fit_and_write(cfg, enzyme, variants, outdir)
     gof = CSV.read(joinpath(outdir, "goodness_of_fit.csv"), DataFrame)

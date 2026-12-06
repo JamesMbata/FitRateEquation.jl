@@ -36,6 +36,45 @@ identifiable from the data; see `docs/G6PD_session_context.md` and
 > composition-semantic names (`K_NADP_E`, `koff_NADPH_E`, `k_EG6PNADP_to_ENADPHPGLn`,
 > …).
 
+## Rate-law names (0.12.0)
+
+Every registered law is named for its mechanism, generated from one declaration (`LawSpec`,
+`src/law_names.jl`) so a name cannot drift from the mechanism: `<release>_<dead-end>…`.
+
+- **release:** `re` (every product release rapid-equilibrium) or one `ss<Product>` per
+  steady-state release in release order (`ssNADPH`; PGD `ssRu5P`, `ssRu5P_ssNADPH`).
+  Catalysis is always the steady-state gauge step and is never spelled out.
+- **dead-end:** `<ligand>E<bound ligands>`, all lowercase except the enzyme `E`: `atpE` (ATP on
+  free E), `atpEg6p`, `nadphEg6p` (G6PD), `atpEnadp`, `nadphEpga` (PGD). Tokens are sorted as
+  strings; no tokens means no dead-ends.
+
+| Enzyme | Name | Pre-0.12.0 name |
+|---|---|---|
+| G6PD | `ssNADPH_atpE_atpEg6p_nadphEg6p` (default) | `SS_NADPH_release_rate_eq` |
+| G6PD | `re_atpE_atpEg6p_nadphEg6p` | `RE_rate_eq` |
+| G6PD | `ssNADPH_nadphEg6p` | `no_atp` |
+| G6PD | `ssNADPH_atpE_atpEg6p` | `no_g6p_nadph_deadend` |
+| G6PD | `ssNADPH_atpE_nadphEg6p` | `no_g6p_atp_deadend` |
+| G6PD | `ssNADPH_atpE` | `no_g6p_both_deadends` |
+| G6PD | `re` | `full_re` |
+| PGD | `ssRu5P_atpE_atpEnadp_nadphEpga` (default) | `cha_base` |
+| PGD | `ssRu5P_nadphEpga` | `no_atp` |
+| PGD | `re` | `full_re` |
+| PGD | `re_atpE_atpEnadp` | `RE_rate_eq` |
+| PGD | `ssRu5P_ssNADPH_atpE_atpEnadp` | `SS_NADPH_release_rate_eq` |
+| PGD | `re_atpE_atpEnadp_nadphEpga` | `+NADPH_deadend_rate_eq` |
+
+The pre-0.12.0 names still resolve through `canonical_variant(enzyme, name)` (a once-per-name
+deprecation warning); `:default` is `deploy_variant(enzyme)`; `describe_law(enzyme, name)` says
+what a name means. Every name-keyed site canonicalises first, then branches on the canonical
+name; `read_coords` matches a results file's `variant` column against the canonical name and
+its aliases, so run directories with `package_version` < 0.12.0 (old names in `variant`) still
+plot. New runs write only canonical names; the outdir label is the canonical name (none for the
+default law). A row-filter entry per law lives in `_VARIANT_ROW_FILTERS` (`src/run.jl`); a test
+fails if a registered law lacks one. **The prose below was written before the rename and uses
+the old names (`:no_atp`, `:full_re`, `:cha_base`, …) as shorthand; the table above maps them.**
+Code examples use the new names.
+
 ## What it fits — the Cha-form macro-direct law
 
 The package fits each enzyme's consensus law as a **Cha-form partial-equilibrium
@@ -68,7 +107,7 @@ deploy (promoted) variant per enzyme** — it is not a multi-variant panel:
   rate-limiting)".)*
 
 An **additive** fully-rapid-equilibrium PGD variant, **`:full_re`**, is also
-registered (run it with `fit_consensus_equation(:pgd; variants=[:full_re])`). It keeps only catalysis at steady state
+registered (run it with `fit_consensus_equation(:pgd; variants=[:re])`). It keeps only catalysis at steady state
 and makes *every* product release a rapid-equilibrium dissociation (ordered
 CO₂ → Ru5P → NADPH), so there is **no promoted SS-release fiber** (`C = 1`,
 apparent Km = α·Kd) and NADPH becomes a **competitive free-E ligand**. The law is
@@ -80,7 +119,7 @@ not deployed into `PentosePhosphatePathway.jl`. See
 Holten findings and the α = 1 recommendation.
 
 G6PD has the matching **`:full_re`** variant (0.11.0; `fit_consensus_equation(:g6pd;
-variants=[:full_re])`). Mechanism: `_g6pd_consensus_noatp()`'s steps with **no dead ends**
+variants=[:re])`). Mechanism: `_g6pd_consensus_noatp()`'s steps with **no dead ends**
 and NADPH release taken to its rapid-equilibrium limit (`⇌`), `regs=Symbol[]`
 (`_g6pd_fullre_core`, `src/enzymes/g6pd.jl`). Catalysis is the only SS step; release is
 ordered PGLn → NADPH, so NADPH binds free E and is a **competitive** product (one constant,
@@ -99,11 +138,11 @@ Readoff `ChaInvert.cha_macro_readoffs_G6PD_fullRE`; deploy micro names `K_NADP_E
 `K_G6P_E`, `K_G6P_ENADP` (= α·Kd_G6P), `K_NADPH_E`, `K_PGLn_ENADPH` (no koff/kon). It is
 fiber-free (`C = 1`, `Km_NADP = α·Kd_NADP`, `Km_G6P = α·Kd_G6P`, both reported as derived
 rows), runs Mode 1 only, and drops ATP-bearing and PGA-bearing rows (`drop_atp_and_pga_rows`
-since 0.11.1: 890 → 822 rows on the bundled corpus; outdir label `fullre`). The law has no PGA
+since 0.11.1: 830 → 808 rows on the bundled 830-row corpus, which has no ATP rows; outdir label `re` since 0.12.0). The law has no PGA
 term, and any PGA inhibition of G6PD is unconfirmed, so the 22 PGA > 0 rows (Beutler 1986 Fig 2a)
 would be forced misfits. `drop_pga_rows` is also usable alone: `fit_consensus_equation(:g6pd;
-variants=[:no_g6p_both_deadends], row_filter=FitRateEquation.drop_pga_rows)` drops the PGA rows but
-keeps the ATP rows (868 rows), for a law that has an ATP term. The report omits the koffQ block (no promoted release) and the
+variants=[:ssNADPH_atpE], row_filter=FitRateEquation.drop_pga_rows)` drops the PGA rows but
+keeps the ATP rows (the bundled 830-row corpus has none; 808 rows remain), for a law that has an ATP term. The report omits the koffQ block (no promoted release) and the
 `NOT DEPLOYABLE` banner never fires for it (it has neither `Ki_NADPH` nor `Km_NADPH_rev`);
 read `Kd_NADPH`'s class in `macro_constants.csv`. Every code path is guarded on
 `enzyme === :G6PD && variant === :full_re`, so the other G6PD variants are unchanged.
@@ -382,7 +421,7 @@ fit_consensus_equation(:g6pd | :pgd;
 ```
 
 The enzyme selector is symbol-only and case-insensitive. `variants` names alternative
-laws (`[:no_atp]`, `[:full_re]`, `[:no_g6p_atp_deadend]`, …); omitting it fits the
+laws (`[:ssNADPH_nadphEg6p]`, `[:re]`, `[:ssNADPH_atpE_nadphEg6p]`, …); omitting it fits the
 deployed consensus law. Selecting a variant applies its bundled `row_filter` and names
 the output folder after it.
 
@@ -395,8 +434,8 @@ run_pgd(;  outdir=nothing, smoke=false, nprocs=nothing)
 ```
 
 There is no `run_g6pd_noatp` / `run_pgd_fullre`: use
-`fit_consensus_equation(:g6pd; variants=[:no_atp])` and
-`fit_consensus_equation(:pgd; variants=[:full_re])`.
+`fit_consensus_equation(:g6pd; variants=[:ssNADPH_nadphEg6p])` and
+`fit_consensus_equation(:pgd; variants=[:re])`.
 
 - `smoke=true` → `n_restarts=2, maxiter=150` (vs full `n_restarts=48, maxiter=1000`)
   — fast plumbing check, not a fit to trust.
@@ -417,11 +456,13 @@ There is no `run_g6pd_noatp` / `run_pgd_fullre`: use
   ```julia
   fit_consensus_equation(:g6pd; data_csv="/path/to/my_corpus.csv", outdir="my_results")
   ```
-- **Fit variants per enzyme:** G6PD `:SS_NADPH_release_rate_eq` (deploy) + `:no_atp`
-  (ATP-free) + the dead-end-dropped ablations `:no_g6p_nadph_deadend`,
-  `:no_g6p_atp_deadend`, `:no_g6p_both_deadends` + `:full_re` (fully-RE, no dead ends, no
-  ATP; drops ATP and PGA rows); PGD `:cha_base` (deploy) + `:full_re`
-  (fully-RE evaluation variant) + `:no_atp` (ATP-free `:cha_base`, evaluation variant;
+- **Fit variants per enzyme** (new names; see the table in "Rate-law names (0.12.0)"): G6PD
+  `ssNADPH_atpE_atpEg6p_nadphEg6p` (deploy, `:default`) + `ssNADPH_nadphEg6p` (ATP-free,
+  was `no_atp`) + the dead-end-dropped ablations `ssNADPH_atpE_atpEg6p`, `ssNADPH_atpE_nadphEg6p`,
+  `ssNADPH_atpE` (were `no_g6p_nadph_deadend`, `no_g6p_atp_deadend`, `no_g6p_both_deadends`) + `re`
+  (was `full_re`: fully-RE, no dead ends, no ATP; drops ATP and PGA rows); PGD
+  `ssRu5P_atpE_atpEnadp_nadphEpga` (deploy, was `cha_base`) + `re` (fully-RE evaluation variant,
+  was `full_re`) + `ssRu5P_nadphEpga` (ATP-free consensus law, evaluation variant, was `no_atp`;
   keeps every row). All are
   selected the same way — `fit_consensus_equation(:enzyme; variants=[…])` — with no
   dedicated runners; each variant carries its own `row_filter`, so e.g. G6PD `:no_atp` and
@@ -454,9 +495,9 @@ bin/fitrateequation help
 ```
 
 Subcommands are `g6pd | pgd | plot | help`. `--data` and `--variant` are valid
-with any enzyme subcommand (`--variant NAME` fits an alternative law, e.g. `no_atp`,
-`full_re`, `no_g6p_atp_deadend`); the old `g6pd-noatp` subcommand is gone — use
-`g6pd --variant no_atp`.
+with any enzyme subcommand (`--variant NAME` fits an alternative law, e.g. `ssNADPH_nadphEg6p`,
+`re`, `ssNADPH_atpE_nadphEg6p`); the old `g6pd-noatp` subcommand is gone — use
+`g6pd --variant ssNADPH_nadphEg6p`.
 
 ### Plotting the fit over the data
 

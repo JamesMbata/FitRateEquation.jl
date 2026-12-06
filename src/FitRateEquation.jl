@@ -24,6 +24,7 @@ export _mechanism_steps, _deadend_forms, _deadend_step, _mech, _SIGN_PENALTY
 
 include("enzyme_wiring.jl")
 include("mechanisms.jl")
+include("law_names.jl")
 include("enzymes/g6pd.jl")
 include("enzymes/pgd.jl")
 include("cv.jl")
@@ -43,7 +44,7 @@ include("plot_support.jl")
 include("cli.jl")
 
 export EnzymeWiring, register_enzyme!
-export consensus_variants
+export consensus_variants, canonical_variant, describe_law, law_name
 export macro_constants
 export mode_agreement
 export fit_consensus_equation, write_outputs

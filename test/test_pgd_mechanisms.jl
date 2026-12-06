@@ -4,9 +4,9 @@ using Test
 
 @testset "PGD mechanisms" begin
     vs = FitRateEquation.consensus_variants(:PGD)
-    @test [v.name for v in vs] == [:RE_rate_eq, :SS_NADPH_release_rate_eq,
-                                   Symbol("+NADPH_deadend_rate_eq"), :cha_base, :full_re,
-                                   :no_atp]
+    @test [v.name for v in vs] == [:re_atpE_atpEnadp, :ssRu5P_ssNADPH_atpE_atpEnadp,
+                                   :re_atpE_atpEnadp_nadphEpga, :ssRu5P_atpE_atpEnadp_nadphEpga, :re,
+                                   :ssRu5P_nadphEpga]
     v1 = vs[1].mech; v2 = vs[2].mech
     mets1 = Set(EnzymeRates.metabolites(v1))
     for s in (:NADP, :PGA, :Ru5P, :CO2, :NADPH, :ATP)
@@ -31,7 +31,7 @@ end
 
 @testset "PGD cha_base: gauge term + SS Ru5P-release + E·PGA NADPH dead-end" begin
     vs = FitRateEquation.consensus_variants(:PGD)
-    i = findfirst(v -> Symbol(v.name) === :cha_base, vs)
+    i = findfirst(v -> Symbol(v.name) === :ssRu5P_atpE_atpEnadp_nadphEpga, vs)
     @test i !== nothing
     m = vs[i].mech
     # Free-enzyme (constant) denominator term must exist, else no gauge.
@@ -47,9 +47,9 @@ end
     @test any(occursin("PGA", string(mono)) && occursin("NADPH", string(mono)) for (mono, _) in den)
 end
 
-@testset "PGD :full_re core: fully-RE topology, effectors OFF (6 RE free_params)" begin
+@testset "PGD :re core: fully-RE topology, effectors OFF (6 RE free_params)" begin
     vs = FitRateEquation.consensus_variants(:PGD)
-    i = findfirst(v -> Symbol(v.name) === :full_re, vs)
+    i = findfirst(v -> Symbol(v.name) === :re, vs)
     @test i !== nothing
     m = vs[i].mech
     # V1 minus the two ATP dead-ends: exactly the 6 RE binding constants, no K_ATPinh_*.

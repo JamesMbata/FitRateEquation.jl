@@ -10,9 +10,9 @@ using Test
               "identifiable_functions.csv","micro_parameters.jl","report.md")
         @test isfile(joinpath(outdir, f))
     end
-    # Deploy-variant-only: PGD = 1 variant (:cha_base) × 2 modes (mode1/mode2) = 2 cells.
+    # Deploy-variant-only: PGD = 1 variant (:ssRu5P_atpE_atpEnadp_nadphEpga) × 2 modes (mode1/mode2) = 2 cells.
     @test length(res) == 2
-    @test all(r -> r.variant === :cha_base, res)
+    @test all(r -> r.variant === :ssRu5P_atpE_atpEnadp_nadphEpga, res)
     mc = CSV.read(joinpath(outdir, "macro_constants.csv"), DataFrame)
     @test Set(string.(mc.mode)) == Set(["mode1","mode2"])
     # Forward shape constants: Cha coords (Kd_*/alpha/Ki_*/Km_NADPH_rev) plus the DERIVED
@@ -45,7 +45,7 @@ using Test
     @test occursin("FROZEN: do not add SS steps", rep)
     # micro_parameters.jl carries the closed-form deploy block for the deploy variant.
     mp = read(joinpath(outdir, "micro_parameters.jl"), String)
-    @test occursin("cha_base", mp)
+    @test occursin("ssRu5P_atpE_atpEnadp_nadphEpga", mp)
     @test occursin("cha_deploy_micro", mp)
     @test !occursin("deploy unavailable", mp)
 end
