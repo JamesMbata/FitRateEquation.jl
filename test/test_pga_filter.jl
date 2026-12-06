@@ -50,16 +50,16 @@ end
 end
 
 @testset "G6PD :full_re uses the combined filter; the other variants are unchanged" begin
-    @test FitRateEquation.variant_profile(:G6PD, :full_re) ==
-          (row_filter=FitRateEquation.drop_atp_and_pga_rows, label="fullre")
-    @test FitRateEquation.variant_profile(:G6PD, :no_atp).row_filter === FitRateEquation.drop_atp_rows
-    @test FitRateEquation.variant_profile(:PGD, :full_re).row_filter === FitRateEquation.drop_atp_rows
-    @test FitRateEquation.variant_profile(:G6PD, :no_g6p_both_deadends).row_filter === identity
+    @test FitRateEquation.variant_profile(:G6PD, :re) ==
+          (row_filter=FitRateEquation.drop_atp_and_pga_rows, label="re")
+    @test FitRateEquation.variant_profile(:G6PD, :ssNADPH_nadphEg6p).row_filter === FitRateEquation.drop_atp_rows
+    @test FitRateEquation.variant_profile(:PGD, :re).row_filter === FitRateEquation.drop_atp_rows
+    @test FitRateEquation.variant_profile(:G6PD, :ssNADPH_atpE).row_filter === identity
 end
 
 @testset "fit_consensus_equation row_filter keyword overrides the variant filter" begin
     outdir = mktempdir()
-    fit_consensus_equation(:g6pd; variants=[:no_g6p_both_deadends], smoke=true, nprocs=1,
+    fit_consensus_equation(:g6pd; variants=[:ssNADPH_atpE], smoke=true, nprocs=1,
                            outdir=outdir, row_filter=FitRateEquation.drop_pga_rows)
     fc = CSV.read(joinpath(outdir, "fit_corpus.csv"), DataFrame)
     @test nrow(fc) == 830 - 22                 # PGA rows dropped (the corpus has no ATP rows to keep)

@@ -42,14 +42,14 @@ end
 
 using FitRateEquation.ChaInvert
 
-# The registered fully-RE PGD mechanism (:RE_rate_eq = V1): random RE substrate binding,
+# The registered fully-RE PGD mechanism (:re_atpE_atpEnadp = V1): random RE substrate binding,
 # catalysis SS, CO2/Ru5P/NADPH releases all RE. Carries both ATP dead-ends, no NADPH dead-end.
 function _pgd_re_mech()
     vs = FitRateEquation.consensus_variants(:PGD)
-    vs[findfirst(v -> Symbol(v.name) === :RE_rate_eq, vs)].mech
+    vs[findfirst(v -> Symbol(v.name) === :re_atpE_atpEnadp, vs)].mech
 end
 
-@testset "exactness gate: cha_rate_PGD_fullRE == rate_equation (:RE_rate_eq, rtol 1e-10)" begin
+@testset "exactness gate: cha_rate_PGD_fullRE == rate_equation (:re_atpE_atpEnadp, rtol 1e-10)" begin
     m    = _pgd_re_mech()
     mets = EnzymeRates.metabolites(m)           # (:NADP,:PGA,:CO2,:NADPH,:Ru5P,:ATP)
     grid = [
@@ -79,10 +79,10 @@ end
 end
 
 # V3 (:+NADPH_deadend_rate_eq): fully-RE + E·PGA NADPH dead-end (K_NADPH_EPGA). Exercises the
-# forward Ki_NADPH cross term the :RE_rate_eq gate leaves at Inf.
+# forward Ki_NADPH cross term the :re_atpE_atpEnadp gate leaves at Inf.
 function _pgd_v3_mech()
     vs = FitRateEquation.consensus_variants(:PGD)
-    vs[findfirst(v -> Symbol(v.name) === Symbol("+NADPH_deadend_rate_eq"), vs)].mech
+    vs[findfirst(v -> Symbol(v.name) === :re_atpE_atpEnadp_nadphEpga, vs)].mech
 end
 
 @testset "exactness gate: cha_rate_PGD_fullRE == rate_equation (V3, NADPH dead-end)" begin

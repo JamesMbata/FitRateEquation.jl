@@ -128,27 +128,49 @@ product-release steps are treated as steady-state, and which substrate/product
 
 There is one entry point for every fit: `fit_consensus_equation(:g6pd | :pgd)`.
 By default it fits that enzyme's deployed consensus law; to fit an alternative law
-instead, name the variant with the `variants` keyword. `run_g6pd()` / `run_pgd()`
+instead, name it with the `variants` keyword. `run_g6pd()` / `run_pgd()`
 are thin aliases for the deployed-law call, kept for discoverability.
 
-| Enzyme | Rate law | How to run |
-|---|---|---|
-| G6PD | **Consensus law (deployed)** — random-order Bi-Bi, steady-state NADPH release | `run_g6pd()` or `fit_consensus_equation(:g6pd)` |
-| G6PD | ATP-free — ATP dropped as a metabolite (ATP-bearing rows filtered out), for data measured without ATP | `fit_consensus_equation(:g6pd; variants=[:no_atp])` |
-| G6PD | Ablation — drops the E·G6P·ATP dead-end | `fit_consensus_equation(:g6pd; variants=[:no_g6p_atp_deadend])` |
-| G6PD | Ablation — drops the E·G6P·NADPH dead-end | `fit_consensus_equation(:g6pd; variants=[:no_g6p_nadph_deadend])` |
-| G6PD | Ablation — drops both G6P dead-ends | `fit_consensus_equation(:g6pd; variants=[:no_g6p_both_deadends])` |
-| G6PD | Pure rapid-equilibrium form (conflation diagnostic; not deployable) | `fit_consensus_equation(:g6pd; variants=[:RE_rate_eq])` |
-| G6PD | Fully rapid-equilibrium, no dead ends and no ATP term — textbook reversible random Bi-Bi with NADPH as a plain competitive product (evaluation only; ATP-bearing and PGA-bearing rows filtered out) | `fit_consensus_equation(:g6pd; variants=[:full_re])` |
-| PGD | **Consensus law (not deployed; PentosePhosphatePathway.jl still uses an older C2 law)** — Topham Bi-Ter, steady-state Ru5P release | `run_pgd()` or `fit_consensus_equation(:pgd)` |
-| PGD | Fully rapid-equilibrium (evaluation only) | `fit_consensus_equation(:pgd; variants=[:full_re])` |
-| PGD | ATP-free — the consensus law with both ATP dead-ends removed (evaluation only; keeps every row) | `fit_consensus_equation(:pgd; variants=[:no_atp])` |
+**Reading a law name.** Since 0.12.0 every law is named for its mechanism, so the name tells
+you what the law is: `<release>_<dead-end>_<dead-end>…`.
 
-`variants` takes a Julia list `[...]`; each name is a Symbol (a leading colon, e.g.
-`:no_atp`). Selecting a variant automatically applies its data filter (e.g. the
-ATP-free G6PD variant and the fully rapid-equilibrium PGD variant `:full_re`, whose law
-has no ATP term, drop the ATP-bearing rows) and names its output folder after it.
-The ATP-free PGD variant keeps every row: there the missing ATP term *is* the hypothesis
+- The first part says which product-release steps are steady-state: `ssNADPH` (NADPH release),
+  `ssRu5P` (Ru5P release), or `ssRu5P_ssNADPH` (both); `re` means every release is
+  rapid-equilibrium. Catalysis is always the one steady-state step, so it is not spelled out.
+- Each following part is a rapid-equilibrium dead-end complex: the ligand that binds, then a
+  capital `E` (the enzyme), then whatever is already bound. `atpE` is ATP on free enzyme;
+  `nadphEg6p` is NADPH on E·G6P; `atpEnadp` is ATP on E·NADP. No dead-end parts means no
+  dead-ends. So `re` alone is the fully rapid-equilibrium law with no dead-ends, and
+  `re_atpE_atpEg6p_nadphEg6p` is the same release regime *with* the three dead-ends.
+
+The default law is also available as `:default`. The names used before 0.12.0 still work
+(with a one-time deprecation warning) and are listed in the "Previously" column. In Julia,
+`describe_law(:g6pd, :ssNADPH_atpE)` prints what a name means.
+
+| Enzyme | Rate law | Previously | What it is |
+|---|---|---|---|
+| G6PD | **`ssNADPH_atpE_atpEg6p_nadphEg6p`** (the deployed consensus law; the default) | `SS_NADPH_release_rate_eq` | random-order Bi-Bi, steady-state NADPH release, ATP dead-ends on E and E·G6P, NADPH dead-end on E·G6P |
+| G6PD | `ssNADPH_nadphEg6p` | `no_atp` | ATP-free: ATP dropped as a metabolite (ATP-bearing rows filtered out), for data measured without ATP |
+| G6PD | `ssNADPH_atpE_nadphEg6p` | `no_g6p_atp_deadend` | ablation: drops the E·G6P·ATP dead-end |
+| G6PD | `ssNADPH_atpE_atpEg6p` | `no_g6p_nadph_deadend` | ablation: drops the E·G6P·NADPH dead-end |
+| G6PD | `ssNADPH_atpE` | `no_g6p_both_deadends` | ablation: drops both G6P dead-ends |
+| G6PD | `re_atpE_atpEg6p_nadphEg6p` | `RE_rate_eq` | the same dead-ends with NADPH release rapid-equilibrium (conflation diagnostic; not deployable) |
+| G6PD | `re` | `full_re` | fully rapid-equilibrium, no dead ends and no ATP term: textbook reversible random Bi-Bi with NADPH as a plain competitive product (evaluation only; ATP-bearing and PGA-bearing rows filtered out) |
+| PGD | **`ssRu5P_atpE_atpEnadp_nadphEpga`** (consensus law, not deployed; PentosePhosphatePathway.jl still uses an older C2 law; the default) | `cha_base` | Topham Bi-Ter, steady-state Ru5P release, ATP dead-ends on E and E·NADP, NADPH dead-end on E·PGA |
+| PGD | `re` | `full_re` | fully rapid-equilibrium (evaluation only) |
+| PGD | `ssRu5P_nadphEpga` | `no_atp` | ATP-free: the consensus law with both ATP dead-ends removed (evaluation only; keeps every row) |
+| PGD | `re_atpE_atpEnadp` | `RE_rate_eq` | ATP dead-ends only, every release rapid-equilibrium (registered; not a documented fit target) |
+| PGD | `ssRu5P_ssNADPH_atpE_atpEnadp` | `SS_NADPH_release_rate_eq` | ATP dead-ends only, Ru5P and NADPH release steady-state (registered; not a documented fit target) |
+| PGD | `re_atpE_atpEnadp_nadphEpga` | `+NADPH_deadend_rate_eq` | the E·PGA NADPH dead-end on the rapid-equilibrium base (registered; not a documented fit target) |
+
+To fit one, name it, for example `fit_consensus_equation(:g6pd; variants=[:ssNADPH_nadphEg6p])`
+or `fit_consensus_equation(:pgd; variants=[:re])`.
+
+`variants` takes a Julia list `[...]`; each name is a Symbol (a leading colon). Selecting a law
+automatically applies its data filter (the ATP-free G6PD law and the fully rapid-equilibrium
+PGD law `re`, whose laws have no ATP term, drop the ATP-bearing rows) and names its output
+folder after it (the default law keeps the plain `G6PD_<date>` folder).
+The ATP-free PGD law keeps every row: there the missing ATP term *is* the hypothesis
 being tested ("ATP does not inhibit PGD"), so ATP-bearing rows are the evidence for it. The
 bundled PGD corpus has ATP rows in one figure only (Cottreau 1975 Fig 15A, 10 rows with ATP
 up to 2 mM), so the comparison rests on that figure; pass your own corpus with more ATP data
@@ -156,9 +178,9 @@ through `data_csv` for a stronger test.
 
 Every call takes the same `smoke`, `nprocs`, and `outdir` keywords as in the
 [Quickstart](#4-quickstart), and any of these fits can be launched from the
-[command line](#8-command-line) with `--variant NAME`. The `:full_re` PGD variant
-has its own write-up in [§10](#10-an-alternative-pgd-rate-law-full_re), which also
-describes its G6PD counterpart; for the full
+[command line](#8-command-line) with `--variant NAME`. The fully rapid-equilibrium law (`re`)
+has its own write-up in [§10](#10-an-alternative-rate-law-fully-rapid-equilibrium-re), which covers both PGD and
+G6PD; for the full
 technical detail on every variant — what each dead-end means and why the ablations
 exist — see [`AGENTS.md`](AGENTS.md).
 
@@ -252,13 +274,13 @@ And the flags:
 | `--nprocs N` | Use `N` worker processes for the fit |
 | `--outdir DIR` | Write the run's eight output files into `DIR` |
 | `--data CSV` | Fit your own CSV (canonical columns required) instead of the built-in corpus; valid with any enzyme subcommand |
-| `--variant NAME` | Fit an alternative rate law instead of the deployed one (e.g. `no_atp`, `full_re`, `no_g6p_atp_deadend`) |
+| `--variant NAME` | Fit an alternative rate law instead of the deployed one, by its mechanism name (e.g. `ssNADPH_nadphEg6p`, `re`, `ssNADPH_atpE_nadphEg6p`) |
 
-To fit the ATP-free G6PD variant, pass `g6pd --variant no_atp`; the older
+To fit the ATP-free G6PD law, pass `g6pd --variant ssNADPH_nadphEg6p`; the older
 `g6pd-noatp` subcommand no longer exists. For example, at smoke budget:
 
 ```sh
-julia --project -e 'using FitRateEquation; FitRateEquation.cli_main(ARGS)' -- g6pd --variant no_atp --smoke
+julia --project -e 'using FitRateEquation; FitRateEquation.cli_main(ARGS)' -- g6pd --variant ssNADPH_nadphEg6p --smoke
 ```
 
 For example, to fit PGD at full budget and put the results in a folder called
@@ -289,19 +311,19 @@ FitRateEquation.jl requires **Julia 1.11 or later**. Run `julia --version` in
 your terminal to check, and download a newer release from
 <https://julialang.org/downloads/> if needed.
 
-## 10. An alternative PGD rate law (`:full_re`)
+## 10. An alternative rate law: fully rapid-equilibrium (`re`)
 
 Alongside the default PGD fit, the package includes an alternative,
-experimental rate equation for PGD called `:full_re` (a "fully
-rapid-equilibrium" form). You run it by naming the variant:
+experimental rate equation for PGD called `re` (a "fully
+rapid-equilibrium" form; named `:full_re` before 0.12.0). You run it by naming the law:
 
 ```julia
 using FitRateEquation
-fit_consensus_equation(:pgd; variants=[:full_re])   # add smoke=true for a fast plumbing check
+fit_consensus_equation(:pgd; variants=[:re])   # add smoke=true for a fast plumbing check
 ```
 
 It writes the same eight output files as `run_pgd()`, into a folder labeled
-`PGD_fullre_...`. On the built-in data it generalizes to unseen papers
+`PGD_re_...`. On the built-in data it generalizes to unseen papers
 noticeably better than the default PGD law and better captures how the product
 NADPH slows the enzyme down. It is an **evaluation variant only** — it is not
 wired into the downstream simulation model. The full write-up of what it does
@@ -311,7 +333,7 @@ and how it compares is in
 G6PD has the same kind of variant (added in 0.11.0):
 
 ```julia
-fit_consensus_equation(:g6pd; variants=[:full_re])
+fit_consensus_equation(:g6pd; variants=[:re])
 ```
 
 It is the textbook reversible rate law for G6PD: the two substrates (NADP and G6P)
@@ -322,7 +344,7 @@ by competing with NADP for the free enzyme. Because the law has no ATP term, the
 rows measured with ATP, and the rows measured with 6-phosphogluconate (PGA) present (the law has no PGA term either), are left out of the fit (from 0.11.1). It fits five constants (the
 NADP, G6P, NADPH and lactone dissociation constants, and the interaction factor
 `alpha` between the two substrate sites) and writes the same eight files into a
-folder labeled `G6PD_fullre_...`. It is an evaluation variant: nothing in the
+folder labeled `G6PD_re_...`. It is an evaluation variant: nothing in the
 package deploys it.
 
 ## 11. Absolute-scale fitting (G6PD)

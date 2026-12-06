@@ -12,9 +12,9 @@ using Test
               "identifiable_functions.csv","micro_parameters.jl","report.md")
         @test isfile(joinpath(outdir, f))
     end
-    # Deploy-variant-only: G6PD = 1 variant (:SS_NADPH_release_rate_eq) × 2 modes = 2 cells.
+    # Deploy-variant-only: G6PD = 1 variant (:ssNADPH_atpE_atpEg6p_nadphEg6p) × 2 modes = 2 cells.
     @test length(res) == 2
-    @test all(r -> r.variant === :SS_NADPH_release_rate_eq, res)
+    @test all(r -> r.variant === :ssNADPH_atpE_atpEg6p_nadphEg6p, res)
     # Both CV schemes, clearly labelled, article (headline) first; per-fold losses written.
     gof = CSV.read(joinpath(outdir, "goodness_of_fit.csv"), DataFrame)
     # propertynames, not names: this testset binds a local `names` below, shadowing DataFrames.names.
@@ -77,7 +77,7 @@ using Test
     @test !occursin("data-identified koffQ", rep)
     # micro_parameters.jl carries the closed-form deploy block for the deploy variant.
     mp = read(joinpath(outdir, "micro_parameters.jl"), String)
-    @test occursin("SS_NADPH_release_rate_eq", mp)
+    @test occursin("ssNADPH_atpE_atpEg6p_nadphEg6p", mp)
     @test occursin("cha_deploy_micro", mp)
 end
 
@@ -164,7 +164,7 @@ end
 @testset "fit_corpus.csv honors row_filter" begin
     outdir = mktempdir()
     FitRateEquation._fit_consensus(g6pd_config(); outdir=outdir, n_restarts=2, maxiter=150, maxtime=5.0, seed=1,
-            variants=[:no_atp], row_filter=FitRateEquation.drop_atp_rows)
+            variants=[:ssNADPH_nadphEg6p], row_filter=FitRateEquation.drop_atp_rows)
     fc = CSV.read(joinpath(outdir, "fit_corpus.csv"), DataFrame)
     @test nrow(fc) > 0
     @test all(fc.ATP .<= 0.0)                 # the filtered-out rows are really gone
@@ -193,7 +193,7 @@ end
 
     # The renderer's adapter sweeps the same order, so the plotter and the fit cannot
     # disagree about which column is which.
-    a = FitRateEquation.build_cha_adapter(:G6PD, Dict{Symbol,Float64}(), :SS_NADPH_release_rate_eq, 13.7)
+    a = FitRateEquation.build_cha_adapter(:G6PD, Dict{Symbol,Float64}(), :ssNADPH_atpE_atpEg6p_nadphEg6p, 13.7)
     @test collect(EnzymeRates.metabolites(a)) == mets
 end
 

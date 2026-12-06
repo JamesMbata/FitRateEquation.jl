@@ -13,104 +13,69 @@
 const _G6PD_ATP_FORMS   = [:E, :E_G]
 const _G6PD_NADPH_FORMS = [:E_G]
 
-function _g6pd_consensus(nadph_release_op::Symbol)
-    extra = _deadends([(_G6PD_ATP_FORMS, :ATP), (_G6PD_NADPH_FORMS, :NADPH)])
-    _mech([:NADP, :G6P], [:NADPH, :PGLn], vcat([
-        ([:E, :NADP],   [:E_N],  :(⇌)),
-        ([:E, :G6P],    [:E_G],  :(⇌)),
-        ([:E_N, :G6P],  [:E_NB], :(⇌)),
-        ([:E_G, :NADP], [:E_NB], :(⇌)),
-        ([:E_NB],       [:E_C],  :(<-->)),            # catalysis (forced SS, gauge anchor)
-        ([:E_C], [:E_H, :PGLn],  :(⇌)),               # PGLn release (RE, both variants)
-        ([:E_H], [:E, :NADPH],   nadph_release_op),   # NADPH release: ⇌ / <-->
-    ], extra); regs=[:ATP])
-end
+# Ligands bound on each open enzyme form, for spelling dead-end tokens in law names.
+const _G6PD_FORMS = Dict{Symbol,Vector{Symbol}}(:E => Symbol[], :E_G => [:G6P], :E_N => [:NADP])
 
-# ATP-free consensus: the random-Bi-Bi SS-NADPH-release skeleton with the ATP dead-ends
-# DROPPED (the NADPH dead-end on E·G6P is kept). This is the mechanism behind the :no_atp
-# fit variant; the ATP terms are additive free-E-pool dead-ends, so this is the exact
-# Ki_ATP,Ki_ATP_EG -> ∞ limit of _g6pd_consensus(:(<-->)). No ATP regulator.
-function _g6pd_consensus_noatp()
-    extra = _deadends([(_G6PD_NADPH_FORMS, :NADPH)])
-    _mech([:NADP, :G6P], [:NADPH, :PGLn], vcat([
-        ([:E, :NADP],   [:E_N],  :(⇌)),
-        ([:E, :G6P],    [:E_G],  :(⇌)),
-        ([:E_N, :G6P],  [:E_NB], :(⇌)),
-        ([:E_G, :NADP], [:E_NB], :(⇌)),
-        ([:E_NB],       [:E_C],  :(<-->)),            # catalysis (forced SS, gauge anchor)
-        ([:E_C], [:E_H, :PGLn],  :(⇌)),               # PGLn release (RE)
-        ([:E_H], [:E, :NADPH],   :(<-->)),            # NADPH release (SS, promoted)
-    ], extra))
-end
+# The registered laws, declared once as specs; each law's NAME is generated from its spec
+# (src/law_names.jl), and the mechanism is built from the same spec by `_g6pd_mech`.
+#   release_ss = [:NADPH]: NADPH release is steady-state (the promoted SS release, step 7);
+#                [] : every release is rapid-equilibrium.
+# Catalysis is always the steady-state gauge step. The role keys below are the pre-0.12.0 names.
+# ORDER MATTERS: `v1_mechanism`/`v2_mechanism` index the first two entries (RE, then SS).
+_g6pd_law(release_ss, deadends) = LawSpec(release_ss, deadends, _G6PD_FORMS)
+const _G6PD_SPECS = (
+    # ATP competitive vs NADP -> binds the open-dinucleotide forms [E, E_G]; NADPH dead-end on
+    # [:E_G] ONLY (option B, 2026-06-09; E_N + free-E E·NADPH dropped). Rationale: the free-E
+    # E·NADPH dead-end is the REVERSE of the productive NADPH release (double-counts NADPH binding
+    # to free E) and is non-identifiable; keeping it makes the bare-[NADPH] competitive
+    # coefficient a 2-knob lump (release K7 + dead-end K10) that cannot be cleanly ODE-pinned.
+    # Dropping it leaves K7 as the SOLE bare-[NADPH] term => forward Ki_NADPH is a clean single
+    # knob (= K7). The E_G dead-end (E·G6P·NADPH, noncompetitive vs G6P) is the physiologically
+    # load-bearing one (Wang 2002 Fig 4; §15.1) and is KEPT. See docs/G6PD_session_context.md.
+    # RE_rate_eq: these dead-ends with NADPH release taken to its rapid-equilibrium limit (a
+    # conflation diagnostic; it keeps the dead-ends, so it is NOT the fully-RE law, see full_re).
+    RE_rate_eq               = _g6pd_law(Symbol[], [(_G6PD_ATP_FORMS, :ATP), (_G6PD_NADPH_FORMS, :NADPH)]),
+    # SS_NADPH_release_rate_eq: the same dead-ends with NADPH release steady-state (the default law).
+    SS_NADPH_release_rate_eq = _g6pd_law([:NADPH], [(_G6PD_ATP_FORMS, :ATP), (_G6PD_NADPH_FORMS, :NADPH)]),
+    # ATP-free consensus (:no_atp): the ATP dead-ends DROPPED (NADPH dead-end on E·G6P kept); the
+    # exact Ki_ATP,Ki_ATP_EG -> Inf limit of the default law. ATP is no longer a metabolite.
+    no_atp                   = _g6pd_law([:NADPH], [(_G6PD_NADPH_FORMS, :NADPH)]),
+    # Three dead-end-dropped ablations, each an exact ∞-limit of the default law. Unlike no_atp
+    # they keep E·ATP (K8=Ki_ATP), so ATP stays a regulator. See docs/G6PD_kinetics_literature.md
+    # §2.3/§15.4/§17.
+    # Drop ONLY E·G6P·NADPH (Ki_NADPH -> ∞): tests whether the bare-[NADPH] reverse-release channel
+    # alone (anchor_reverse=false at fit time) can carry the forward NADPH product inhibition.
+    no_g6p_nadph_deadend     = _g6pd_law([:NADPH], [(_G6PD_ATP_FORMS, :ATP)]),
+    # Drop ONLY E·G6P·ATP (Ki_ATP_EG -> ∞): ATP restricted to free E. The literature Ki_ATP_EG
+    # (Ninfali 1996, ATP·Mg uncompetitive vs G6P) is ≈30 mM, superphysiological: expect droppable.
+    no_g6p_atp_deadend       = _g6pd_law([:NADPH], [([:E], :ATP), (_G6PD_NADPH_FORMS, :NADPH)]),
+    # Drop BOTH: keeps only the free-E ATP dead-end (K8=Ki_ATP).
+    no_g6p_both_deadends     = _g6pd_law([:NADPH], [([:E], :ATP)]),
+    # Fully rapid-equilibrium (:full_re): catalysis is the only SS step, NO dead ends and NO ATP
+    # term. PGLn is released first and NADPH last, so NADPH binds FREE E: one competitive constant
+    # (Kd_NADPH = K_NADPH_E) serves both the forward product inhibition and the reverse release.
+    full_re                  = _g6pd_law(Symbol[], Tuple{Vector{Symbol},Symbol}[]),
+)
 
-# Fully rapid-equilibrium core (:full_re): _g6pd_consensus_noatp()'s steps with NO dead ends and
-# the NADPH release taken to its RE limit (⇌). Catalysis is the only SS step (gauge anchor).
-# Product release is ordered PGLn first, NADPH last, so NADPH binds FREE E: one competitive
-# constant (Kd_NADPH = K_NADPH_E) serves both the forward product inhibition and the reverse
-# release. No regulator. free_params = the 5 RE dissociation constants, which map bijectively
-# onto the :full_re coords (cha_deploy_micro branch).
-function _g6pd_fullre_core()
-    _mech([:NADP, :G6P], [:NADPH, :PGLn], [
+# Canonical law names by role (the role keys are the pre-0.12.0 names, kept for the alias table).
+const G6PD_LAWS = map(law_name, _G6PD_SPECS)
+
+# The G6PD mechanism of a spec: the random-Bi-Bi skeleton, NADPH release steady-state or
+# rapid-equilibrium, plus the spec's rapid-equilibrium dead-end steps. ATP is a regulator iff a
+# dead-end ligand is ATP.
+function _g6pd_mech(spec::LawSpec)
+    nadph_release_op = :NADPH in spec.release_ss ? :(<-->) : :(⇌)
+    extra = _deadends(spec.deadends)
+    regs = any(d -> d[2] === :ATP, spec.deadends) ? [:ATP] : Symbol[]
+    _mech([:NADP, :G6P], [:NADPH, :PGLn], vcat([
         ([:E, :NADP],   [:E_N],  :(⇌)),
         ([:E, :G6P],    [:E_G],  :(⇌)),
         ([:E_N, :G6P],  [:E_NB], :(⇌)),
         ([:E_G, :NADP], [:E_NB], :(⇌)),
         ([:E_NB],       [:E_C],  :(<-->)),            # catalysis (forced SS, gauge anchor)
         ([:E_C], [:E_H, :PGLn],  :(⇌)),               # PGLn release (RE, first out)
-        ([:E_H], [:E, :NADPH],   :(⇌)),               # NADPH release (RE, last)
-    ]; regs=Symbol[])
-end
-
-# Three dead-end-dropped ablation variants, each an exact ∞-limit of _g6pd_consensus(:(<-->))
-# (the deployed SS_NADPH_release_rate_eq law): unlike :no_atp/:no_g6p_nadph_deadend below,
-# these do NOT remove ATP as a metabolite (E·ATP, K8=Ki_ATP, is kept in all three), so
-# `regs=[:ATP]` is retained throughout. See docs/G6PD_kinetics_literature.md §2.3/§15.4/§17.
-
-# Drop ONLY the E·G6P·NADPH dead-end (K10=Ki_NADPH -> ∞); keep both ATP dead-end forms
-# (K8=Ki_ATP, K9=Ki_ATP_EG) unchanged. Tests whether the bare-[NADPH] reverse-release channel
-# alone (anchor_reverse=false at fit time) can carry the forward NADPH product inhibition.
-function _g6pd_consensus_no_g6p_nadph_deadend()
-    extra = _deadends([(_G6PD_ATP_FORMS, :ATP)])
-    _mech([:NADP, :G6P], [:NADPH, :PGLn], vcat([
-        ([:E, :NADP],   [:E_N],  :(⇌)),
-        ([:E, :G6P],    [:E_G],  :(⇌)),
-        ([:E_N, :G6P],  [:E_NB], :(⇌)),
-        ([:E_G, :NADP], [:E_NB], :(⇌)),
-        ([:E_NB],       [:E_C],  :(<-->)),            # catalysis (forced SS, gauge anchor)
-        ([:E_C], [:E_H, :PGLn],  :(⇌)),               # PGLn release (RE)
-        ([:E_H], [:E, :NADPH],   :(<-->)),            # NADPH release (SS, promoted)
-    ], extra); regs=[:ATP])
-end
-
-# Drop ONLY the E·G6P·ATP dead-end (K9=Ki_ATP_EG -> ∞): ATP dead-end restricted to free-E form
-# only ([:E], i.e. K8=Ki_ATP kept). NADPH dead-end (K10=Ki_NADPH) unchanged. Literature Ki_ATP_EG
-# (Ninfali 1996, ATP·Mg uncompetitive vs G6P) is ≈30 mM, superphysiological — expect droppable.
-function _g6pd_consensus_no_g6p_atp_deadend()
-    extra = _deadends([([:E], :ATP), (_G6PD_NADPH_FORMS, :NADPH)])
-    _mech([:NADP, :G6P], [:NADPH, :PGLn], vcat([
-        ([:E, :NADP],   [:E_N],  :(⇌)),
-        ([:E, :G6P],    [:E_G],  :(⇌)),
-        ([:E_N, :G6P],  [:E_NB], :(⇌)),
-        ([:E_G, :NADP], [:E_NB], :(⇌)),
-        ([:E_NB],       [:E_C],  :(<-->)),            # catalysis (forced SS, gauge anchor)
-        ([:E_C], [:E_H, :PGLn],  :(⇌)),               # PGLn release (RE)
-        ([:E_H], [:E, :NADPH],   :(<-->)),            # NADPH release (SS, promoted)
-    ], extra); regs=[:ATP])
-end
-
-# Drop BOTH: E·G6P·NADPH (K10 -> ∞) AND E·G6P·ATP (K9 -> ∞). Keeps only the free-E ATP
-# dead-end (K8=Ki_ATP). Combines both ablations above in one mechanism.
-function _g6pd_consensus_no_g6p_both_deadends()
-    extra = _deadends([([:E], :ATP)])
-    _mech([:NADP, :G6P], [:NADPH, :PGLn], vcat([
-        ([:E, :NADP],   [:E_N],  :(⇌)),
-        ([:E, :G6P],    [:E_G],  :(⇌)),
-        ([:E_N, :G6P],  [:E_NB], :(⇌)),
-        ([:E_G, :NADP], [:E_NB], :(⇌)),
-        ([:E_NB],       [:E_C],  :(<-->)),            # catalysis (forced SS, gauge anchor)
-        ([:E_C], [:E_H, :PGLn],  :(⇌)),               # PGLn release (RE)
-        ([:E_H], [:E, :NADPH],   :(<-->)),            # NADPH release (SS, promoted)
-    ], extra); regs=[:ATP])
+        ([:E_H], [:E, :NADPH],   nadph_release_op),   # NADPH release (last): ⇌ / <-->
+    ], extra); regs=regs)
 end
 
 const _G6PD_KI_MAP = Dict{MonoKey,Symbol}(
@@ -135,13 +100,7 @@ const _G6PD_SUBSTRATE_PAIR = MonoKey([:G6P => 1, :NADP => 1])   # sorted (G6P < 
 
 register_enzyme!(EnzymeWiring(
     :G6PD, :G6P,
-    [(name=:RE_rate_eq,                mech=_g6pd_consensus(:(⇌))),
-     (name=:SS_NADPH_release_rate_eq,  mech=_g6pd_consensus(:(<-->))),
-     (name=:no_atp,                    mech=_g6pd_consensus_noatp()),
-     (name=:no_g6p_nadph_deadend,      mech=_g6pd_consensus_no_g6p_nadph_deadend()),
-     (name=:no_g6p_atp_deadend,        mech=_g6pd_consensus_no_g6p_atp_deadend()),
-     (name=:no_g6p_both_deadends,      mech=_g6pd_consensus_no_g6p_both_deadends()),
-     (name=:full_re,                   mech=_g6pd_fullre_core())],
+    [(name=law_name(spec), mech=_g6pd_mech(spec), spec=spec) for spec in _G6PD_SPECS],
     Dict{Symbol,Float64}(
         # 6-phospho-δ-gluconolactone (the TRUE product) reverse-reaction Km, Beutler & Kuhl 1986
         # Fig 2a (1027 ± 183 µM, pH 7.0, 25 °C). Was 200 µM, the mean of the γ-lactone analogue
@@ -158,8 +117,8 @@ register_enzyme!(EnzymeWiring(
         :Ki_NADPH     => log10(15e-6),
     ),
     Dict{Symbol,Vector{Symbol}}(
-        :SS_NADPH_release_rate_eq => [:Ki_6PGLn, :Ki_ATP, :Km_NADPH_rev],
-        :RE_rate_eq               => [:Ki_6PGLn, :Ki_ATP],
+        G6PD_LAWS.SS_NADPH_release_rate_eq => [:Ki_6PGLn, :Ki_ATP, :Km_NADPH_rev],
+        G6PD_LAWS.RE_rate_eq               => [:Ki_6PGLn, :Ki_ATP],
     ),
     _G6PD_KI_MAP, _G6PD_KD_MAP, _G6PD_KM_RATIO, _G6PD_SUBSTRATE_PAIR;
     # Forward Ki_NADPH is now read from the noncompetitive dead-end CROSS term on E·G6P
@@ -167,6 +126,8 @@ register_enzyme!(EnzymeWiring(
     # de-conflates the forward Ki from the reverse Km, so it is no longer reported as
     # :conflated_reverse. See docs/G6PD_session_context.md and the forward-Ki cross-term plan.
     ki_ratio = _G6PD_KI_RATIO,
+    # Pre-0.12.0 names (the role keys of _G6PD_SPECS) resolve to the canonical names.
+    aliases = Dict{Symbol,Symbol}(k => v for (k, v) in pairs(G6PD_LAWS)),
 ))
 
 # Back-compat: tests reference `FitRateEquation.LIT_VALUES[:Km_NADPH_rev]` directly.

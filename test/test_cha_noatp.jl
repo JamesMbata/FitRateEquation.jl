@@ -1,5 +1,5 @@
 # =========================================================================================
-#                    ATP-free G6PD Cha variant (:no_atp) — unit tests
+#                    ATP-free G6PD Cha variant (:ssNADPH_nadphEg6p) — unit tests
 # =========================================================================================
 # Proves the ATP-free law is the exact Ki_ATP,Ki_ATP_EG -> Inf limit of the deployed Cha law,
 # and that the reduced-coordinate fit / deploy / pin wiring is consistent.
@@ -16,12 +16,12 @@ using FitRateEquation.ChaDeploy
 @testset "no_atp mechanism registration" begin
     vs = FitRateEquation.consensus_variants(:G6PD)
     names = [Symbol(v.name) for v in vs]
-    @test :no_atp in names
+    @test :ssNADPH_nadphEg6p in names
     # Deploy variant indices are unchanged (v1/v2 stay at 1/2).
-    @test Symbol(vs[1].name) === :RE_rate_eq
-    @test Symbol(vs[2].name) === :SS_NADPH_release_rate_eq
+    @test Symbol(vs[1].name) === :re_atpE_atpEg6p_nadphEg6p
+    @test Symbol(vs[2].name) === :ssNADPH_atpE_atpEg6p_nadphEg6p
     # The ATP-free mechanism has no ATP metabolite at all.
-    mna = vs[findfirst(v -> Symbol(v.name) === :no_atp, vs)].mech
+    mna = vs[findfirst(v -> Symbol(v.name) === :ssNADPH_nadphEg6p, vs)].mech
     @test !(:ATP in EnzymeRates.metabolites(mna))
     # The NADPH product-inhibition dead-end is retained (NADPH still a metabolite).
     @test :NADPH in EnzymeRates.metabolites(mna)
@@ -30,7 +30,7 @@ end
 @testset "no_atp exactness gate: cha_rate ≡ rate_equation(no_atp mechanism)" begin
     Random.seed!(20260712)
     vs  = FitRateEquation.consensus_variants(:G6PD)
-    m   = vs[findfirst(v -> Symbol(v.name) === :no_atp, vs)].mech
+    m   = vs[findfirst(v -> Symbol(v.name) === :ssNADPH_nadphEg6p, vs)].mech
     mets = EnzymeRates.metabolites(m)          # no :ATP
     grid = [
         (; NADP=5e-6, G6P=40e-6, NADPH=0.0,  PGLn=0.0),
@@ -61,14 +61,14 @@ end
 end
 
 @testset "no_atp reduced coords + macro tuple" begin
-    c = ChaFit.cha_coords(:G6PD, :no_atp)
+    c = ChaFit.cha_coords(:G6PD, :ssNADPH_nadphEg6p)
     @test :Ki_ATP ∉ c && :Ki_ATP_EG ∉ c
     @test Set(c) == Set([:Kd_NADP, :Kd_G6P, :Kd_6PGLn, :alpha, :Ki_NADPH, :Km_NADPH_rev])
     # A reduced coords dict (no ATP keys) assembles a tuple with Ki_ATP/Ki_ATP_EG = Inf,
     # and the resulting law equals the full law evaluated at ATP = 0.
     coords = Dict(:Kd_NADP=>5e-6, :Kd_G6P=>25e-6, :Kd_6PGLn=>1e-3, :alpha=>4.0,
                   :Ki_NADPH=>20e-6, :Km_NADPH_rev=>3.9e-6)
-    m = ChaFit.cha_macro_tuple(:G6PD, coords; keq=13.7, variant=:no_atp)
+    m = ChaFit.cha_macro_tuple(:G6PD, coords; keq=13.7, variant=:ssNADPH_nadphEg6p)
     @test isinf(m.Ki_ATP) && isinf(m.Ki_ATP_EG)
     r_noatp = ChaLaws.cha_rate_G6PD(m; NADP=5e-6, G6P=40e-6, NADPH=3e-6, ATP=2e-3)
     r_atp0  = ChaLaws.cha_rate_G6PD(m; NADP=5e-6, G6P=40e-6, NADPH=3e-6, ATP=0.0)
@@ -76,21 +76,21 @@ end
 end
 
 @testset "no_atp pins + modes" begin
-    @test FitRateEquation.modes_for(:G6PD, :no_atp) == (:mode1, :mode2)
-    @test isempty(ChaFit.resolve_cha_pins(:G6PD, :no_atp, :mode1))   # default: anchor off
-    p1 = ChaFit.resolve_cha_pins(:G6PD, :no_atp, :mode1; anchor_reverse=true)
+    @test FitRateEquation.modes_for(:G6PD, :ssNADPH_nadphEg6p) == (:mode1, :mode2)
+    @test isempty(ChaFit.resolve_cha_pins(:G6PD, :ssNADPH_nadphEg6p, :mode1))   # default: anchor off
+    p1 = ChaFit.resolve_cha_pins(:G6PD, :ssNADPH_nadphEg6p, :mode1; anchor_reverse=true)
     @test Set(keys(p1)) == Set([:Km_NADPH_rev])          # opt-in reverse anchor only
-    p2 = ChaFit.resolve_cha_pins(:G6PD, :no_atp, :mode2)
+    p2 = ChaFit.resolve_cha_pins(:G6PD, :ssNADPH_nadphEg6p, :mode2)
     @test :Ki_NADPH in keys(p2)                          # lit cross-check
     @test :Km_NADPH_rev ∉ keys(p2)                       # default: anchor off
-    @test :Km_NADPH_rev in keys(ChaFit.resolve_cha_pins(:G6PD, :no_atp, :mode2; anchor_reverse=true))
+    @test :Km_NADPH_rev in keys(ChaFit.resolve_cha_pins(:G6PD, :ssNADPH_nadphEg6p, :mode2; anchor_reverse=true))
     @test :Ki_ATP ∉ keys(p2)                             # not a coord -> auto-skipped
 end
 
 @testset "no_atp deploy inverse round-trips" begin
     Random.seed!(20260713)
     vs = FitRateEquation.consensus_variants(:G6PD)
-    m  = vs[findfirst(v -> Symbol(v.name) === :no_atp, vs)].mech
+    m  = vs[findfirst(v -> Symbol(v.name) === :ssNADPH_nadphEg6p, vs)].mech
     mets = EnzymeRates.metabolites(m)
     coords = Dict(:Kd_NADP=>5e-6, :Kd_G6P=>25e-6, :Kd_6PGLn=>1e-3, :alpha=>4.0,
                   :Ki_NADPH=>20e-6, :Km_NADPH_rev=>3.9e-6)
@@ -98,7 +98,7 @@ end
     rr  = ChaFit.CHA_DEPLOY_RELEASE_RATE
     logθ = ChaDeploy.cha_deploy_micro(:G6PD, m, coords; keq=keq, koffQ=rr, release_rate=rr)
     @test length(logθ) == length(free_params(m))
-    mac = ChaFit.cha_macro_tuple(:G6PD, coords; keq=keq, variant=:no_atp,
+    mac = ChaFit.cha_macro_tuple(:G6PD, coords; keq=keq, variant=:ssNADPH_nadphEg6p,
                                  release_rate=rr, release_eq=coords[:Km_NADPH_rev])
     p = build_params(m, logθ; keq=keq)
     for conc in [(; NADP=5e-6, G6P=40e-6, NADPH=0.0, PGLn=0.0),
@@ -111,9 +111,9 @@ end
 end
 
 @testset "runner: no_atp cell list" begin
-    cells = FitRateEquation._cells(:G6PD; variants=[:no_atp])
+    cells = FitRateEquation._cells(:G6PD; variants=[:ssNADPH_nadphEg6p])
     @test length(cells) == 2
-    @test all(c -> c[1] === :no_atp, cells)
+    @test all(c -> c[1] === :ssNADPH_nadphEg6p, cells)
     @test [c[3] for c in cells] == [:mode1, :mode2]
     # Default behavior unchanged: the deploy variant still drives the normal cell list.
     @test all(c -> c[1] === FitRateEquation.deploy_variant(:G6PD),

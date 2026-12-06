@@ -53,8 +53,11 @@ end
 # (enzyme, variant); the derived readoffs are NOT law inputs.
 
 function read_coords(mc::DataFrame, enzyme::Symbol, variant::Symbol, mode::Symbol)
+    variant = canonical_variant(enzyme, variant)
     want = ChaFit.cha_coords(enzyme, variant)
-    sub  = mc[(mc.variant .== String(variant)) .& (mc.mode .== String(mode)), :]
+    # A run directory written before 0.12.0 carries the law's old name in its `variant` column.
+    spellings = String.(law_spellings(enzyme, variant))
+    sub  = mc[(mc.variant .∈ Ref(spellings)) .& (mc.mode .== String(mode)), :]
     coords = Dict{Symbol,Float64}()
     for s in want
         rows = sub[sub.name .== String(s), :]
@@ -93,10 +96,10 @@ _cha_adapter_tuple(a::ChaAdapter, keq::Real) =
     ChaFit.cha_macro_tuple(a.enzyme, a.coords; keq = keq, variant = a.variant)
 
 function EnzymeRates.rate_equation(a::ChaAdapter, concs, params)
-    ratefn = a.enzyme === :G6PD ? (a.variant === :full_re ? ChaLaws.cha_rate_G6PD_fullRE :
-                                                            ChaLaws.cha_rate_G6PD) :
-             a.enzyme === :PGD  ? (a.variant === :full_re ? ChaLaws.cha_rate_PGD_fullRE :
-                                                            ChaLaws.cha_rate_PGD) :
+    ratefn = a.enzyme === :G6PD ? (a.variant === G6PD_LAWS.full_re ? ChaLaws.cha_rate_G6PD_fullRE :
+                                                                      ChaLaws.cha_rate_G6PD) :
+             a.enzyme === :PGD  ? (a.variant === PGD_LAWS.full_re ? ChaLaws.cha_rate_PGD_fullRE :
+                                                                    ChaLaws.cha_rate_PGD) :
              error("ChaAdapter rate_equation: unknown enzyme $(a.enzyme)")
     keq = hasproperty(params, :Keq) ? Float64(params.Keq) : a.default_keq
     m   = _cha_adapter_tuple(a, keq)
@@ -112,7 +115,7 @@ fallback for a caller that passes no Keq."
 function build_cha_adapter(enzyme::Symbol, coords::AbstractDict, variant::Symbol,
                            default_keq::Real)
     metab_syms = metabolite_syms(config_for(enzyme))
-    return ChaAdapter(enzyme, Dict{Symbol,Float64}(coords), variant, metab_syms,
+    return ChaAdapter(enzyme, Dict{Symbol,Float64}(coords), canonical_variant(enzyme, variant), metab_syms,
                       Float64(default_keq))
 end
 

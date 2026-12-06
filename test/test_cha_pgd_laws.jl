@@ -5,11 +5,11 @@ using Test
 using FitRateEquation.ChaLaws
 using FitRateEquation.ChaInvert
 
-# The PGD :cha_base mechanism (Topham Bi-Ter, base-only: catalysis-SS + Ru5P-release-SS,
+# The PGD :ssRu5P_atpE_atpEnadp_nadphEpga mechanism (Topham Bi-Ter, base-only: catalysis-SS + Ru5P-release-SS,
 # CO2/NADPH release RE). Bound by name, not index.
 function _pgd_cha_base_mech()
     vars = FitRateEquation.consensus_variants(:PGD)
-    vars[findfirst(v -> Symbol(v.name) === :cha_base, vars)].mech
+    vars[findfirst(v -> Symbol(v.name) === :ssRu5P_atpE_atpEnadp_nadphEpga, vars)].mech
 end
 
 @testset "exactness anchor: cha_rate_PGD == rate_equation (cha_base, rtol 1e-10)" begin
@@ -45,7 +45,7 @@ end
 
 @testset "PGD macro->micro->law identity (no promoted fiber)" begin
     vs = FitRateEquation.consensus_variants(:PGD)
-    m  = vs[findfirst(v -> Symbol(v.name) === :cha_base, vs)].mech
+    m  = vs[findfirst(v -> Symbol(v.name) === :ssRu5P_atpE_atpEnadp_nadphEpga, vs)].mech
     for _ in 1:10
         free = free_params(m); logθ = -3 .+ 2 .* rand(length(free))
         mac  = cha_macro_readoffs_PGD(m, logθ; keq=10.0)

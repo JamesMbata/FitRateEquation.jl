@@ -41,7 +41,7 @@ end
     # KdRu = koff/kon is DISTINCT from Km_NADPH_rev (NADPH-release RE equilibrium, a coord).
     # Reconstruct bit-exactly by passing the actual KdRu = mac.koff/mac.kon.
     vs = FitRateEquation.consensus_variants(:PGD)
-    mp = vs[findfirst(v -> Symbol(v.name) === :cha_base, vs)].mech
+    mp = vs[findfirst(v -> Symbol(v.name) === :ssRu5P_atpE_atpEnadp_nadphEpga, vs)].mech
     for _ in 1:8
         logθ = -3 .+ 2 .* rand(length(free_params(mp))); keq = 10.0
         mac = cha_macro_readoffs_PGD(mp, logθ; keq=keq)
@@ -67,7 +67,7 @@ end
     end
     # PGD: release_eq = KdRu = koff/kon (Ru5P-release equilibrium, distinct from Km_NADPH_rev).
     vs = FitRateEquation.consensus_variants(:PGD)
-    mp = vs[findfirst(v -> Symbol(v.name) === :cha_base, vs)].mech
+    mp = vs[findfirst(v -> Symbol(v.name) === :ssRu5P_atpE_atpEnadp_nadphEpga, vs)].mech
     for _ in 1:8
         logθ = -3 .+ 2 .* rand(length(free_params(mp))); keq = 10.0
         mac = cha_macro_readoffs_PGD(mp, logθ; keq=keq)
@@ -103,7 +103,7 @@ end
     end
     for (enz, mech, cfg, rd) in (
             (:G6PD, FitRateEquation.v2_mechanism(), g6pd_config(), cha_macro_readoffs_G6PD),
-            (:PGD, FitRateEquation.consensus_variants(:PGD)[findfirst(v->Symbol(v.name)===:cha_base, FitRateEquation.consensus_variants(:PGD))].mech,
+            (:PGD, FitRateEquation.consensus_variants(:PGD)[findfirst(v->Symbol(v.name)===:ssRu5P_atpE_atpEnadp_nadphEpga, FitRateEquation.consensus_variants(:PGD))].mech,
                    pgd_config(), cha_macro_readoffs_PGD))
         d = load_dataset(cfg); keq = median(d.keq)
         for _ in 1:3
@@ -164,26 +164,26 @@ end
 
 @testset "resolve_cha_pins: per-mode pin sets + ERROR-on-no-op" begin
     # G6PD default (anchor_reverse=false since 0.9.0): Mode 1 pins nothing, Mode 2 the forward Ki's.
-    @test isempty(resolve_cha_pins(:G6PD, :SS_NADPH_release_rate_eq, :mode1))
-    @test Set(keys(resolve_cha_pins(:G6PD, :SS_NADPH_release_rate_eq, :mode2))) ==
+    @test isempty(resolve_cha_pins(:G6PD, :ssNADPH_atpE_atpEg6p_nadphEg6p, :mode1))
+    @test Set(keys(resolve_cha_pins(:G6PD, :ssNADPH_atpE_atpEg6p_nadphEg6p, :mode2))) ==
           Set([:Ki_ATP, :Ki_NADPH])
     # G6PD with the opt-in reverse anchor: Mode 1 pins only Km_NADPH_rev.
-    p1 = resolve_cha_pins(:G6PD, :SS_NADPH_release_rate_eq, :mode1; anchor_reverse=true)
+    p1 = resolve_cha_pins(:G6PD, :ssNADPH_atpE_atpEg6p_nadphEg6p, :mode1; anchor_reverse=true)
     @test Set(keys(p1)) == Set([:Km_NADPH_rev])
     @test isapprox(p1[:Km_NADPH_rev], log10(3.9e-6); atol=1e-9)
     # G6PD Mode 2 with the anchor: + Ki_ATP + Ki_NADPH.
-    p2 = resolve_cha_pins(:G6PD, :SS_NADPH_release_rate_eq, :mode2; anchor_reverse=true)
+    p2 = resolve_cha_pins(:G6PD, :ssNADPH_atpE_atpEg6p_nadphEg6p, :mode2; anchor_reverse=true)
     @test Set(keys(p2)) == Set([:Km_NADPH_rev, :Ki_ATP, :Ki_NADPH])
     @test isapprox(p2[:Ki_NADPH], log10(15e-6); atol=1e-9)
     # Mode 3 was retired (2026-10-21): an unknown mode errors for both enzymes.
-    @test_throws ErrorException resolve_cha_pins(:G6PD, :SS_NADPH_release_rate_eq, :mode3)
+    @test_throws ErrorException resolve_cha_pins(:G6PD, :ssNADPH_atpE_atpEg6p_nadphEg6p, :mode3)
     # PGD Mode 1: nothing anchored.
-    @test isempty(resolve_cha_pins(:PGD, :cha_base, :mode1))
+    @test isempty(resolve_cha_pins(:PGD, :ssRu5P_atpE_atpEnadp_nadphEpga, :mode1))
     # PGD Mode 2: Ki_NADPH (17µM) ONLY -- isolates the effect of the literature Ki_NADPH.
-    pp2 = resolve_cha_pins(:PGD, :cha_base, :mode2)
+    pp2 = resolve_cha_pins(:PGD, :ssRu5P_atpE_atpEnadp_nadphEpga, :mode2)
     @test Set(keys(pp2)) == Set([:Ki_NADPH])
     @test isapprox(pp2[:Ki_NADPH], log10(17e-6); atol=1e-9)
-    @test_throws ErrorException resolve_cha_pins(:PGD, :cha_base, :mode3)
+    @test_throws ErrorException resolve_cha_pins(:PGD, :ssRu5P_atpE_atpEnadp_nadphEpga, :mode3)
     # ERROR-on-no-op: a pin name not in cha_coords must error.
     @test_throws ErrorException ChaFit._assert_pin_is_coord(:G6PD, :NotACoord)
     # Happy path: a real coord does not error and returns nothing.
@@ -216,7 +216,7 @@ end
     # coupling: the Mode-1 G6PD anchor (Km_NADPH_rev -> literature) is a real cha_coord, so it
     # threads through cha_fit_candidate's pin path and is HELD EXACTLY in the returned coords
     # (the fit cannot silently ignore a pin the report renders as :literature_pinned).
-    pins = resolve_cha_pins(:G6PD, :SS_NADPH_release_rate_eq, :mode1;
+    pins = resolve_cha_pins(:G6PD, :ssNADPH_atpE_atpEg6p_nadphEg6p, :mode1;
                             anchor_reverse=true)                      # {Km_NADPH_rev => LIT}
     @test Set(keys(pins)) == Set([:Km_NADPH_rev])
     fit = cha_fit_candidate(:G6PD, m, d; n_restarts=4, maxiter=300, maxtime=60.0, seed=1, keq=keq, pins=pins)

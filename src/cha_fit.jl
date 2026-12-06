@@ -74,29 +74,31 @@ const CHA_KDRU_DEFAULT = 1.0
 # for the parameter vector — bounds, the CMA-ES vector, pins, and _assert_pin_is_coord all key
 # off this). For every relative-mode caller (the default) the returned coord set is unchanged.
 function cha_coords(enzyme::Symbol, variant::Symbol=:_deploy; scale::Symbol=:relative)
+    variant = FitRateEquation.canonical_variant(enzyme, variant)
+    G = FitRateEquation.G6PD_LAWS; P = FitRateEquation.PGD_LAWS
     base = if enzyme === :G6PD
-        variant === :full_re ?
+        variant === G.full_re ?
             # Fully-RE (fiber-free): no promoted-release fiber, no dead ends, no ATP. Kd_NADPH is
             # the single competitive NADPH constant (forward inhibition and reverse release).
             [:Kd_NADP, :Kd_G6P, :alpha, :Kd_NADPH, :Kd_6PGLn] :
-        variant === :no_atp ?
+        variant === G.no_atp ?
             [:Kd_NADP, :Kd_G6P, :Kd_6PGLn, :alpha, :Ki_NADPH, :Km_NADPH_rev] :
-        variant === :no_g6p_nadph_deadend ?
+        variant === G.no_g6p_nadph_deadend ?
             [:Kd_NADP, :Kd_G6P, :Kd_6PGLn, :alpha, :Ki_ATP, :Ki_ATP_EG, :Km_NADPH_rev] :
-        variant === :no_g6p_atp_deadend ?
+        variant === G.no_g6p_atp_deadend ?
             [:Kd_NADP, :Kd_G6P, :Kd_6PGLn, :alpha, :Ki_NADPH, :Ki_ATP, :Km_NADPH_rev] :
-        variant === :no_g6p_both_deadends ?
+        variant === G.no_g6p_both_deadends ?
             [:Kd_NADP, :Kd_G6P, :Kd_6PGLn, :alpha, :Ki_ATP, :Km_NADPH_rev] :
             [:Kd_NADP, :Kd_G6P, :Kd_6PGLn, :alpha, :Ki_NADPH, :Ki_ATP, :Ki_ATP_EG,
              :Km_NADPH_rev]
     elseif enzyme === :PGD
-        variant === :full_re ?
+        variant === P.full_re ?
             # Fully-RE (fiber-free): NO promoted-release fiber DOF, NO separate forward Ki_NADPH.
             # Kd_NADPH is the single competitive NADPH constant (Km_NADPH_rev ≡ Kd_NADPH); Kd_Ru5P
             # is a real RE coord. Effector coords (:Ki_ATP/:Ki_ATP_EN/:Ki_NADPH) are appended by
             # the config only when the dead-ends are enabled (default OFF).
             [:Kd_NADP, :Kd_PGA, :alpha, :Kd_NADPH, :Kd_Ru5P, :Kd_CO2] :
-        variant === :no_atp ?
+        variant === P.no_atp ?
             # ATP-free cha_base: both ATP dead-ends dropped (Ki_ATP, Ki_ATP_EN -> Inf).
             [:Kd_NADP, :Kd_PGA, :alpha, :Kd_CO2, :Ki_NADPH, :Km_NADPH_rev] :
             [:Kd_NADP, :Kd_PGA, :alpha, :Kd_CO2, :Ki_NADPH, :Ki_ATP, :Ki_ATP_EN,
@@ -123,8 +125,9 @@ end
 # on this function's type, so choosing the law once fixes the types of the whole row loop. Taking
 # these choices at run time from `enzyme::Symbol` on every row is what made the loss slow.
 function _cha_law(enzyme::Symbol, variant::Symbol = :_deploy)
-    enzyme === :G6PD && return variant === :full_re ? cha_rate_G6PD_fullRE : cha_rate_G6PD
-    enzyme === :PGD  && return variant === :full_re ? cha_rate_PGD_fullRE : cha_rate_PGD
+    variant = FitRateEquation.canonical_variant(enzyme, variant)
+    enzyme === :G6PD && return variant === FitRateEquation.G6PD_LAWS.full_re ? cha_rate_G6PD_fullRE : cha_rate_G6PD
+    enzyme === :PGD  && return variant === FitRateEquation.PGD_LAWS.full_re  ? cha_rate_PGD_fullRE  : cha_rate_PGD
     error("_cha_law: unknown enzyme $enzyme (expected :G6PD or :PGD)")
 end
 
@@ -500,8 +503,9 @@ function cha_apparent_km(enzyme::Symbol, coords::AbstractDict, which::Symbol;
                          release_rate::Real = CHA_DEPLOY_RELEASE_RATE,
                          variant::Symbol = :_deploy)
     # Fully-RE PGD and G6PD are fiber-free: C = 1, so apparent Km == alpha*Kd exactly.
-    C = ((enzyme === :PGD && variant === :full_re) ||
-         (enzyme === :G6PD && variant === :full_re)) ? 1.0 : 1 + kf / release_rate
+    variant = FitRateEquation.canonical_variant(enzyme, variant)
+    C = ((enzyme === :PGD && variant === FitRateEquation.PGD_LAWS.full_re) ||
+         (enzyme === :G6PD && variant === FitRateEquation.G6PD_LAWS.full_re)) ? 1.0 : 1 + kf / release_rate
     kd = which === :Km_PGA  ? coords[:Kd_PGA] :
          which === :Km_NADP ? coords[:Kd_NADP] :
          which === :Km_G6P  ? coords[:Kd_G6P] :

@@ -7,7 +7,7 @@ using Test
 
 @testset "_fit_and_cv Cha macro-coord fit (both modes)" begin
     d = load_dataset(g6pd_config())
-    variant = FitRateEquation.deploy_variant(:G6PD)        # :SS_NADPH_release_rate_eq
+    variant = FitRateEquation.deploy_variant(:G6PD)        # :ssNADPH_atpE_atpEg6p_nadphEg6p
     mech = FitRateEquation._deploy_mech(:G6PD)
     coords_syms = FitRateEquation.ChaFit.cha_coords(:G6PD)
     # Mode 2: the Ki_ATP COORD is literature-pinned; the fit holds it at its lit value.

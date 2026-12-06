@@ -5,6 +5,10 @@ metabolites, substrates, the elementary-step view, and rate_equation values at f
 test_enzymerates_names.jl replays it against the installed EnzymeRates through FRE's name
 layer, so a version bump that renames, reorders or re-derives anything fails loudly.
 
+NOTE: the committed oracle was generated before the 0.12.0 law rename; its random points were
+drawn with `hash((enz, v.name))` on the OLD names, and its `variant` strings were renamed by hand.
+Regenerating now would draw different points under the new names (the check stays valid).
+
 Must run under an env that resolves EnzymeRates 0.5.0 and FRE commit 1bda0f2 (the last
 0.5.0-pinned main), e.g. a checkout of 1bda0f2:
 

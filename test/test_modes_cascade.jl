@@ -6,9 +6,9 @@ using Test
     # PGD: Mode 3 was retired (2026-10-21). A variant gets Mode 2 only when it carries a
     # forward Ki_NADPH coord to pin; :full_re has none, so its Mode 2 would duplicate Mode 1.
     @test FitRateEquation.modes_for(:PGD)            == (:mode1, :mode2)
-    @test FitRateEquation.modes_for(:PGD, :cha_base) == (:mode1, :mode2)
-    @test FitRateEquation.modes_for(:PGD, :no_atp)   == (:mode1, :mode2)
-    @test FitRateEquation.modes_for(:PGD, :full_re)  == (:mode1,)
+    @test FitRateEquation.modes_for(:PGD, :ssRu5P_atpE_atpEnadp_nadphEpga) == (:mode1, :mode2)
+    @test FitRateEquation.modes_for(:PGD, :ssRu5P_nadphEpga)   == (:mode1, :mode2)
+    @test FitRateEquation.modes_for(:PGD, :re)  == (:mode1,)
     g = FitRateEquation._cells(:G6PD); p = FitRateEquation._cells(:PGD)
     # Deploy-variant-only: one variant per enzyme, one cell per mode.
     @test length(g) == 2 && length(p) == 2
@@ -16,31 +16,31 @@ using Test
     @test all(c -> c[1] === FitRateEquation.deploy_variant(:PGD), p)
     @test [c[3] for c in g] == [:mode1, :mode2]
     @test [c[3] for c in p] == [:mode1, :mode2]
-    @test [c[3] for c in FitRateEquation._cells(:PGD; variants=[:full_re])] == [:mode1]
+    @test [c[3] for c in FitRateEquation._cells(:PGD; variants=[:re])] == [:mode1]
 end
 
 @testset "PGD Mode 2 pins ONLY the forward Ki_NADPH (no Ki_ATP pin, no Km_PGA pull)" begin
     rp = FitRateEquation.ChaFit.resolve_cha_pins
-    @test isempty(rp(:PGD, :cha_base, :mode1))
-    p2 = rp(:PGD, :cha_base, :mode2)
+    @test isempty(rp(:PGD, :ssRu5P_atpE_atpEnadp_nadphEpga, :mode1))
+    p2 = rp(:PGD, :ssRu5P_atpE_atpEnadp_nadphEpga, :mode2)
     @test Set(keys(p2)) == Set([:Ki_NADPH])
     @test isapprox(p2[:Ki_NADPH], log10(17e-6); atol=1e-9)
     # G6PD Mode 2: Ki_ATP + Ki_NADPH (+ the reverse anchor only when opted in).
-    @test Set(keys(rp(:G6PD, :SS_NADPH_release_rate_eq, :mode2))) == Set([:Ki_ATP, :Ki_NADPH])
-    @test Set(keys(rp(:G6PD, :SS_NADPH_release_rate_eq, :mode2; anchor_reverse=true))) ==
+    @test Set(keys(rp(:G6PD, :ssNADPH_atpE_atpEg6p_nadphEg6p, :mode2))) == Set([:Ki_ATP, :Ki_NADPH])
+    @test Set(keys(rp(:G6PD, :ssNADPH_atpE_atpEg6p_nadphEg6p, :mode2; anchor_reverse=true))) ==
           Set([:Km_NADPH_rev, :Ki_ATP, :Ki_NADPH])
     # Mode 3 no longer exists for either enzyme.
-    @test_throws ErrorException rp(:PGD, :cha_base, :mode3)
-    @test_throws ErrorException rp(:G6PD, :SS_NADPH_release_rate_eq, :mode3)
+    @test_throws ErrorException rp(:PGD, :ssRu5P_atpE_atpEnadp_nadphEpga, :mode3)
+    @test_throws ErrorException rp(:G6PD, :ssNADPH_atpE_atpEg6p_nadphEg6p, :mode3)
 end
 
 @testset "PGD Mode-2 fit == a fit with only Ki_NADPH pinned (no Km_PGA penalty)" begin
     d    = load_dataset(FitRateEquation.pgd_config())
     mech = FitRateEquation._deploy_mech(:PGD)
-    r2   = FitRateEquation._fit_and_cv(:cha_base, mech, d; mode=:mode2,
+    r2   = FitRateEquation._fit_and_cv(:ssRu5P_atpE_atpEnadp_nadphEpga, mech, d; mode=:mode2,
                                        n_restarts=1, maxiter=40, maxtime=10.0, seed=3)
     ref  = FitRateEquation.ChaFit.cha_fit_candidate(:PGD, mech, d; n_restarts=1, maxiter=40,
-               maxtime=10.0, seed=3, pins=Dict(:Ki_NADPH => log10(17e-6)), variant=:cha_base)
+               maxtime=10.0, seed=3, pins=Dict(:Ki_NADPH => log10(17e-6)), variant=:ssRu5P_atpE_atpEnadp_nadphEpga)
     @test r2.fit.loss == ref.loss
     @test r2.fit.coords == ref.coords
 end
@@ -50,7 +50,7 @@ end
     # DEFAULT (anchor_reverse=false since 0.9.0): Km_NADPH_rev is fit; Mode 1 pins nothing.
     # Opt-in (anchor_reverse=true): the reverse channel is anchored in EVERY mode, and Mode 1
     # pins ONLY that anchor (the de-conflation contract when the data cannot separate the terms).
-    for variant in (:RE_rate_eq, :SS_NADPH_release_rate_eq)
+    for variant in (:re_atpE_atpEg6p_nadphEg6p, :ssNADPH_atpE_atpEg6p_nadphEg6p)
         @test isempty(rp(:G6PD, variant, :mode1))
         @test Set(keys(rp(:G6PD, variant, :mode2))) == Set([:Ki_ATP, :Ki_NADPH])
         @test rp(:G6PD, variant, :mode1) == rp(:G6PD, variant, :mode1; anchor_reverse=false)
@@ -59,18 +59,18 @@ end
               Set([:Km_NADPH_rev, :Ki_ATP, :Ki_NADPH])
     end
     # The ATP-free variant carries the same opt-in reverse anchor.
-    @test isempty(rp(:G6PD, :no_atp, :mode1))
-    @test Set(keys(rp(:G6PD, :no_atp, :mode1; anchor_reverse=true))) == Set([:Km_NADPH_rev])
-    @test !haskey(rp(:G6PD, :no_atp, :mode2), :Km_NADPH_rev)
+    @test isempty(rp(:G6PD, :ssNADPH_nadphEg6p, :mode1))
+    @test Set(keys(rp(:G6PD, :ssNADPH_nadphEg6p, :mode1; anchor_reverse=true))) == Set([:Km_NADPH_rev])
+    @test !haskey(rp(:G6PD, :ssNADPH_nadphEg6p, :mode2), :Km_NADPH_rev)
 
     # The 3 dead-end-dropped variants carry the same all-modes reverse anchor and respond to
     # the flag identically; each also auto-skips pinning whichever Ki it structurally lacks
-    # (:no_g6p_nadph_deadend has no :Ki_NADPH coord, :no_g6p_atp_deadend/:no_g6p_both_deadends
+    # (:ssNADPH_atpE_atpEg6p has no :Ki_NADPH coord, :ssNADPH_atpE_nadphEg6p/:ssNADPH_atpE
     # have no :Ki_ATP_EG coord — Ki_ATP_EG is never a literature pin target regardless).
     for (variant, has_nadph, has_atp) in [
-        (:no_g6p_nadph_deadend, false, true),
-        (:no_g6p_atp_deadend,   true,  true),
-        (:no_g6p_both_deadends, false, true),
+        (:ssNADPH_atpE_atpEg6p, false, true),
+        (:ssNADPH_atpE_nadphEg6p,   true,  true),
+        (:ssNADPH_atpE, false, true),
     ]
         @test Set(keys(rp(:G6PD, variant, :mode1; anchor_reverse=true))) == Set([:Km_NADPH_rev])
         @test isempty(rp(:G6PD, variant, :mode1))
@@ -82,7 +82,7 @@ end
     end
 
     # PGD has no reverse anchor, so the flag is a no-op for it.
-    pairs = [(:PGD, :cha_base, :mode1), (:PGD, :cha_base, :mode2)]
+    pairs = [(:PGD, :ssRu5P_atpE_atpEnadp_nadphEpga, :mode1), (:PGD, :ssRu5P_atpE_atpEnadp_nadphEpga, :mode2)]
     for (enz, variant, mode) in pairs
         @test rp(enz, variant, mode; anchor_reverse=true) == rp(enz, variant, mode)
     end
