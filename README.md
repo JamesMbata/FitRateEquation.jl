@@ -138,6 +138,7 @@ are thin aliases for the deployed-law call, kept for discoverability.
 | G6PD | Ablation — drops the E·G6P·ATP dead-end | `fit_consensus_equation(:g6pd; variants=[:no_g6p_atp_deadend])` |
 | G6PD | Ablation — drops the E·G6P·NADPH dead-end | `fit_consensus_equation(:g6pd; variants=[:no_g6p_nadph_deadend])` |
 | G6PD | Ablation — drops both G6P dead-ends | `fit_consensus_equation(:g6pd; variants=[:no_g6p_both_deadends])` |
+| G6PD | ATP in the G6P pocket — ATP binds E and E·NADP⁺ (competitive vs G6P) instead of E and E·G6P (evaluation only) | `fit_consensus_equation(:g6pd; variants=[:atp_g6p_pocket])` |
 | G6PD | Pure rapid-equilibrium form (conflation diagnostic; not deployable) | `fit_consensus_equation(:g6pd; variants=[:RE_rate_eq])` |
 | PGD | **Consensus law (not deployed; PentosePhosphatePathway.jl still uses an older C2 law)** — Topham Bi-Ter, steady-state Ru5P release | `run_pgd()` or `fit_consensus_equation(:pgd)` |
 | PGD | Fully rapid-equilibrium (evaluation only) | `fit_consensus_equation(:pgd; variants=[:full_re])` |

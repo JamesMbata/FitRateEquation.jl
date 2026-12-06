@@ -83,6 +83,9 @@ function cha_coords(enzyme::Symbol, variant::Symbol=:_deploy; scale::Symbol=:rel
             [:Kd_NADP, :Kd_G6P, :Kd_6PGLn, :alpha, :Ki_NADPH, :Ki_ATP, :Km_NADPH_rev] :
         variant === :no_g6p_both_deadends ?
             [:Kd_NADP, :Kd_G6P, :Kd_6PGLn, :alpha, :Ki_ATP, :Km_NADPH_rev] :
+        variant === :atp_g6p_pocket ?
+            [:Kd_NADP, :Kd_G6P, :Kd_6PGLn, :alpha, :Ki_NADPH, :Ki_ATP, :Ki_ATP_EN,
+             :Km_NADPH_rev] :
             [:Kd_NADP, :Kd_G6P, :Kd_6PGLn, :alpha, :Ki_NADPH, :Ki_ATP, :Ki_ATP_EG,
              :Km_NADPH_rev]
     elseif enzyme === :PGD
@@ -184,7 +187,10 @@ end
        Ki_ATP    = get(coords, :Ki_ATP,    Inf),
        Ki_ATP_EG = get(coords, :Ki_ATP_EG, Inf),
        koffQ = koffQ, konQ = konQ, kf = kf, kr = krv, Et = Et,
-       Keq = keq)
+       Keq = keq) |>
+    # ATP on E·NADP (:atp_g6p_pocket only). Appended only when it is a coord, so every other
+    # variant's tuple keeps its fields (frozen-loss test); cha_rate_G6PD defaults it to Inf.
+    t -> _with_dead_end(t, coords, :Ki_ATP_EN)
 end
 
 @inline function _macro_tuple(law::typeof(cha_rate_PGD), coords, keq, kf, Et, release_rate,

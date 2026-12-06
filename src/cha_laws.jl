@@ -29,7 +29,8 @@ export cha_rate_G6PD
 
 # Macro tuple `m` fields consumed here:
 #   Kd_NADP, Kd_G6P, Kd_6PGLn, alpha, Ki_NADPH, Ki_ATP, Ki_ATP_EG, koffQ, konQ, kf, kr, Et
-# (`Km_NADPH_rev` optional; if `konQ` is absent it is derived as koffQ/Km_NADPH_rev.
+# (`Ki_ATP_EN` optional, default Inf: the ATP dead-end on E.NADP of :atp_g6p_pocket;
+#  `Km_NADPH_rev` optional; if `konQ` is absent it is derived as koffQ/Km_NADPH_rev.
 #  `Keq` optional, ignored.)  Concentrations are keyword args (default 0 => species absent).
 # Ki_ATP is the ATP dead-end on FREE E (K8); Ki_ATP_EG is the DISTINCT ATP dead-end on
 # E.G6P (K9) -- the two are independent binding constants in v2 (g6pd.jl forms [:E,:E_G]).
@@ -43,6 +44,9 @@ function cha_rate_G6PD(m; NADP=0.0, G6P=0.0, NADPH=0.0, PGLn=0.0, ATP=0.0, BPG=0
     Ki_NADPH  = m.Ki_NADPH
     Ki_ATP    = m.Ki_ATP
     Ki_ATP_EG = m.Ki_ATP_EG
+    # ATP dead-end on E.NADP (:atp_g6p_pocket only). Absent => Inf => the term is an exact +0.0,
+    # so every other law is bitwise unchanged.
+    Ki_ATP_EN = hasproperty(m, :Ki_ATP_EN) ? m.Ki_ATP_EN : Inf
     koffQ     = m.koffQ
     kf        = m.kf
     kr        = m.kr
@@ -72,7 +76,8 @@ function cha_rate_G6PD(m; NADP=0.0, G6P=0.0, NADPH=0.0, PGLn=0.0, ATP=0.0, BPG=0
              ATP / Ki_ATP +                     # ATP dead-end on free E (K8)
              (B / Kd_G6P) * (ATP / Ki_ATP_EG) + # ATP dead-end on E.G6P (K9, distinct)
              BPG / Ki_BPG +                     # 2,3-BPG dead-end on free E (comp. vs G6P)
-             (PGA / Ki_PGA) * (1.0 + B / Kd_G6P) # PGA dead-end on NADP⁺ subsite (comp. vs NADP⁺)
+             (PGA / Ki_PGA) * (1.0 + B / Kd_G6P) + # PGA dead-end on NADP⁺ subsite (comp. vs NADP⁺)
+             (A / Kd_NADP) * (ATP / Ki_ATP_EN)    # ATP dead-end on E.NADP (G6P pocket)
 
     # Super-node S = {E_C <-> E_H}, r = P/Kd_6PGLn; SS occupancy and net flux (per free E).
     r     = P / Kd_6PGLn

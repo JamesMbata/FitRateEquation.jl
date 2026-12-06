@@ -120,6 +120,7 @@ data-identifiable forward shape constants:
 |---|---|
 | G6PD | `Kd_NADP`, `Kd_G6P`, `Kd_6PGLn`, `alpha`, `Ki_NADPH`, `Ki_ATP`, `Ki_ATP_EG`, `Km_NADPH_rev` |
 | PGD  | `Kd_NADP`, `Kd_PGA`, `alpha`, `Kd_CO2`, `Ki_NADPH`, `Ki_ATP`, `Ki_ATP_EN`, `Km_NADPH_rev` |
+| G6PD `:atp_g6p_pocket` | as G6PD with `Ki_ATP_EN` (ATP on E·NADP⁺) in place of `Ki_ATP_EG` |
 | PGD `:no_atp` | as `:cha_base` without `Ki_ATP`, `Ki_ATP_EN` |
 | PGD `:full_re` | `Kd_NADP`, `Kd_PGA`, `alpha`, `Kd_NADPH`, `Kd_Ru5P`, `Kd_CO2` |
 
@@ -157,6 +158,12 @@ E_H  ⇌ E + NADPH        (SS — promoted NADPH release; super-node {E_C ⇌ E_
   (the reverse of productive NADPH release) leaves the forward `Ki_NADPH` as a clean
   single cross-term constant. See `docs/G6PD_session_context.md` (sibling
   `PPP_Experiments` repo). **Regulator:** ATP.
+- **`:atp_g6p_pocket` (evaluation variant, 0.10.2):** the same law with the ATP dead-end forms
+  `[E, E_G]` replaced by `[E, E_N]`, so ATP binds free E (`Ki_ATP`) and E·NADP⁺ (`Ki_ATP_EN`,
+  micro `K_ATPinh_ENADP`) and is competitive vs G6P. The E·G6P·NADPH dead-end is kept. Added for
+  the pooled literature-ATP corpus, whose fixed-mechanism fit favoured this site. Mode 2 still
+  pins `Ki_ATP` to the 1.5 mM literature value, which was measured competitive vs NADP⁺: read
+  Mode 1. Not deployed.
 - **Forward `Ki_NADPH`** is read as the **cross-term** `E·G6P·NADPH` dead-end
   (`g[G6P]/g[G6P·NADPH]`), distinct from the bare-[NADPH] reverse-release Km
   (`Km_NADPH_rev`). The opt-in anchor (`anchor_reverse=true`: `Km_NADPH_rev` = 3.9 µM,

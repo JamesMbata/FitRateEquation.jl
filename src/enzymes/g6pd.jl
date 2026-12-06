@@ -95,6 +95,27 @@ function _g6pd_consensus_no_g6p_both_deadends()
     ], extra); regs=[:ATP])
 end
 
+# ATP in the G6P pocket (added 2026-12-06): the deployed skeleton with the ATP dead-end forms
+# [:E, :E_G] replaced by [:E, :E_N]. ATP binds free E (K8 = Ki_ATP) and E·NADP (Ki_ATP_EN,
+# micro K_ATPinh_ENADP), never E·G6P, so it is competitive vs G6P. The E·G6P·NADPH dead-end
+# (Ki_NADPH) is kept, as in the deployed law. A pooled fixed-mechanism fit of every literature
+# ATP series (Yoshida 1973, Kosow 1974, Ciftci 2003) favoured this site with a shared Ki near
+# 1 mM (PPP_Experiments fitting/G6PD/rate_eq/atp_literature_pooled/). Evaluation variant: not
+# deployed. Mode 2 pins Ki_ATP to the literature 1.5 mM like every ATP-bearing G6PD variant, but
+# that value (Ninfali 1996) was measured competitive vs NADP+, so read Mode 1.
+function _g6pd_consensus_atp_g6p_pocket()
+    extra = _deadends([([:E, :E_N], :ATP), (_G6PD_NADPH_FORMS, :NADPH)])
+    _mech([:NADP, :G6P], [:NADPH, :PGLn], vcat([
+        ([:E, :NADP],   [:E_N],  :(⇌)),
+        ([:E, :G6P],    [:E_G],  :(⇌)),
+        ([:E_N, :G6P],  [:E_NB], :(⇌)),
+        ([:E_G, :NADP], [:E_NB], :(⇌)),
+        ([:E_NB],       [:E_C],  :(<-->)),            # catalysis (forced SS, gauge anchor)
+        ([:E_C], [:E_H, :PGLn],  :(⇌)),               # PGLn release (RE)
+        ([:E_H], [:E, :NADPH],   :(<-->)),            # NADPH release (SS, promoted)
+    ], extra); regs=[:ATP])
+end
+
 const _G6PD_KI_MAP = Dict{MonoKey,Symbol}(
     [:ATP   => 1] => :Ki_ATP,
     [:PGLn  => 1] => :Ki_6PGLn,
@@ -122,7 +143,8 @@ register_enzyme!(EnzymeWiring(
      (name=:no_atp,                    mech=_g6pd_consensus_noatp()),
      (name=:no_g6p_nadph_deadend,      mech=_g6pd_consensus_no_g6p_nadph_deadend()),
      (name=:no_g6p_atp_deadend,        mech=_g6pd_consensus_no_g6p_atp_deadend()),
-     (name=:no_g6p_both_deadends,      mech=_g6pd_consensus_no_g6p_both_deadends())],
+     (name=:no_g6p_both_deadends,      mech=_g6pd_consensus_no_g6p_both_deadends()),
+     (name=:atp_g6p_pocket,            mech=_g6pd_consensus_atp_g6p_pocket())],
     Dict{Symbol,Float64}(
         # 6-phospho-δ-gluconolactone (the TRUE product) reverse-reaction Km, Beutler & Kuhl 1986
         # Fig 2a (1027 ± 183 µM, pH 7.0, 25 °C). Was 200 µM, the mean of the γ-lactone analogue

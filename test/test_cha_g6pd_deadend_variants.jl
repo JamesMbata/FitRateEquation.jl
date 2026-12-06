@@ -6,6 +6,8 @@
 #   no_g6p_nadph_deadend  drops E·G6P·NADPH  (Ki_NADPH -> Inf),   keeps both ATP dead-ends
 #   no_g6p_atp_deadend    drops E·G6P·ATP    (Ki_ATP_EG -> Inf),  keeps E·ATP + NADPH dead-end
 #   no_g6p_both_deadends  drops both of the above,                keeps E·ATP only
+#   atp_g6p_pocket        moves the second ATP dead-end from E·G6P to E·NADP (Ki_ATP_EN), so
+#                         ATP is competitive vs G6P; keeps E·ATP + the NADPH dead-end (2026-12-06)
 # Mirrors test_cha_noatp.jl's testset structure, table-driven over the 3 variants since the
 # 5 testset shapes are near-identical (differing only in which forms/coords are present).
 using FitRateEquation
@@ -17,12 +19,13 @@ using FitRateEquation.ChaInvert
 using FitRateEquation.ChaFit
 using FitRateEquation.ChaDeploy
 
-# Per-variant expectations: which of {Ki_NADPH, Ki_ATP, Ki_ATP_EG} survive as coords, and the
+# Per-variant expectations: which of {Ki_NADPH, Ki_ATP, Ki_ATP_EG, Ki_ATP_EN} are coords, and the
 # anchor_reverse convention each is fit with (informational here; enforced at fit_consensus_equation call time).
 const _DEADEND_VARIANTS = [
-    (name=:no_g6p_nadph_deadend, has_nadph=false, has_atp=true,  has_atp_eg=true),
-    (name=:no_g6p_atp_deadend,   has_nadph=true,  has_atp=true,  has_atp_eg=false),
-    (name=:no_g6p_both_deadends, has_nadph=false, has_atp=true,  has_atp_eg=false),
+    (name=:no_g6p_nadph_deadend, has_nadph=false, has_atp=true,  has_atp_eg=true,  has_atp_en=false),
+    (name=:no_g6p_atp_deadend,   has_nadph=true,  has_atp=true,  has_atp_eg=false, has_atp_en=false),
+    (name=:no_g6p_both_deadends, has_nadph=false, has_atp=true,  has_atp_eg=false, has_atp_en=false),
+    (name=:atp_g6p_pocket,       has_nadph=true,  has_atp=true,  has_atp_eg=false, has_atp_en=true),
 ]
 
 _expected_coords(v) = Set(vcat(
@@ -30,6 +33,7 @@ _expected_coords(v) = Set(vcat(
     v.has_nadph  ? [:Ki_NADPH]  : Symbol[],
     v.has_atp    ? [:Ki_ATP]    : Symbol[],
     v.has_atp_eg ? [:Ki_ATP_EG] : Symbol[],
+    v.has_atp_en ? [:Ki_ATP_EN] : Symbol[],
 ))
 
 # Both-product grid including ATP (all 3 variants keep ATP as a metabolite, unlike :no_atp) —
@@ -71,6 +75,8 @@ for v in _DEADEND_VARIANTS
             mac  = ChaInvert.cha_macro_readoffs_G6PD(m, logθ; keq=keq)
             v.has_nadph  || @test isinf(mac.Ki_NADPH)
             v.has_atp_eg || @test isinf(mac.Ki_ATP_EG)
+            v.has_atp_en || @test isinf(mac.Ki_ATP_EN)
+            v.has_atp_en && @test isfinite(mac.Ki_ATP_EN)
             vsat = abs(er_rate_equation(m,
                 NamedTuple{Tuple(mets)}(Tuple(s in (:NADP,:G6P) ? 1e-2 : 0.0 for s in mets)),
                 build_params(m, logθ; keq=keq)))
@@ -90,16 +96,19 @@ for v in _DEADEND_VARIANTS
         @test Set(c) == _expected_coords(v)
         v.has_nadph  || @test :Ki_NADPH  ∉ c
         v.has_atp_eg || @test :Ki_ATP_EG ∉ c
+        v.has_atp_en || @test :Ki_ATP_EN ∉ c
 
         coords = Dict{Symbol,Float64}(:Kd_NADP=>5e-6, :Kd_G6P=>25e-6, :Kd_6PGLn=>1e-3,
                                        :alpha=>4.0, :Km_NADPH_rev=>3.9e-6)
         v.has_nadph  && (coords[:Ki_NADPH]  = 20e-6)
         v.has_atp    && (coords[:Ki_ATP]    = 1.5e-3)
         v.has_atp_eg && (coords[:Ki_ATP_EG] = 3.0e-2)
+        v.has_atp_en && (coords[:Ki_ATP_EN] = 2.0e-3)
 
         m = ChaFit.cha_macro_tuple(:G6PD, coords; keq=13.7, variant=vname)
         v.has_nadph  || @test isinf(m.Ki_NADPH)
         v.has_atp_eg || @test isinf(m.Ki_ATP_EG)
+        v.has_atp_en ? (@test m.Ki_ATP_EN == 2.0e-3) : (@test !hasproperty(m, :Ki_ATP_EN))
         v.has_atp    && @test m.Ki_ATP == 1.5e-3
         # Neither ATP nor NADPH remains a pure regulator once any release/dead-end channel
         # stays live, so (unlike :no_atp's clean rate-invariance check) the exactness gate
@@ -116,6 +125,7 @@ for v in _DEADEND_VARIANTS
         @test (:Ki_NADPH in keys(p2)) == v.has_nadph
         @test (:Ki_ATP in keys(p2))   == v.has_atp
         @test :Ki_ATP_EG ∉ keys(p2)   # never a literature pin target (K9 has no lit anchor)
+        @test :Ki_ATP_EN ∉ keys(p2)   # nor the E·NADP ATP dead-end
         @test :Km_NADPH_rev in keys(p2)
         @test :Km_NADPH_rev ∉ keys(ChaFit.resolve_cha_pins(:G6PD, vname, :mode2))
     end
@@ -130,6 +140,7 @@ for v in _DEADEND_VARIANTS
         v.has_nadph  && (coords[:Ki_NADPH]  = 20e-6)
         v.has_atp    && (coords[:Ki_ATP]    = 1.5e-3)
         v.has_atp_eg && (coords[:Ki_ATP_EG] = 3.0e-2)
+        v.has_atp_en && (coords[:Ki_ATP_EN] = 2.0e-3)
         keq = 13.7
         rr  = ChaFit.CHA_DEPLOY_RELEASE_RATE
         logθ = ChaDeploy.cha_deploy_micro(:G6PD, m, coords; keq=keq, koffQ=rr, release_rate=rr)
@@ -157,4 +168,17 @@ end
 @testset "deploy variant cell list unaffected by new registrations" begin
     @test all(c -> c[1] === FitRateEquation.deploy_variant(:G6PD),
               FitRateEquation._cells(:G6PD))
+end
+
+@testset "atp_g6p_pocket: ATP is competitive vs G6P (relief at saturating G6P)" begin
+    coords = Dict{Symbol,Float64}(:Kd_NADP=>5e-6, :Kd_G6P=>25e-6, :Kd_6PGLn=>1e-3, :alpha=>4.0,
+                                   :Km_NADPH_rev=>3.9e-6, :Ki_NADPH=>20e-6, :Ki_ATP=>1e-3,
+                                   :Ki_ATP_EN=>1e-3)
+    m = ChaFit.cha_macro_tuple(:G6PD, coords; keq=13.7, variant=:atp_g6p_pocket)
+    frac(g6p) = ChaLaws.cha_rate_G6PD(m; NADP=20e-6, G6P=g6p, ATP=5e-3) /
+                ChaLaws.cha_rate_G6PD(m; NADP=20e-6, G6P=g6p)
+    @test frac(10e-6) < 0.3            # strong inhibition at low G6P
+    @test frac(1.0) > 0.999            # none left at saturating G6P, at any NADP+
+    @test ChaLaws.cha_rate_G6PD(m; NADP=1e-2, G6P=10e-6, ATP=5e-3) <
+          0.5 * ChaLaws.cha_rate_G6PD(m; NADP=1e-2, G6P=10e-6)   # NADP+ does not relieve it
 end

@@ -60,7 +60,10 @@ function _g6pd_cha_symbols(m)
                           "PGLn binding K")
     atpEG_sym = _opt_sym(fp, s -> (t = _ktoks(s); length(t) == 3 && t[1] == "K" &&
                                    occursin("ATP", t[2]) && occursin("G6P", t[3])))
-    (kf_sym, kr_sym, koffQ_sym, konQ_sym, pgln_sym, atpEG_sym)
+    # ATP dead-end on E·NADP (:atp_g6p_pocket). Exact form match: "ENADPH" also contains "NADP".
+    atpEN_sym = _opt_sym(fp, s -> (t = _ktoks(s); length(t) == 3 && t[1] == "K" &&
+                                   occursin("ATP", t[2]) && t[3] == "ENADP"))
+    (kf_sym, kr_sym, koffQ_sym, konQ_sym, pgln_sym, atpEG_sym, atpEN_sym)
 end
 
 # Read a complete Cha macro tuple off the micro mechanism `m` at `logθ`.
@@ -69,7 +72,7 @@ function cha_macro_readoffs_G6PD(m, logθ; keq::Real)
     named = Dict(x.name => x.value for x in mc)
     vals  = FitRateEquation._micro_values(m, logθ; keq=keq)
 
-    kf_sym, kr_sym, koffQ_sym, konQ_sym, pgln_sym, atpEG_sym = _g6pd_cha_symbols(m)
+    kf_sym, kr_sym, koffQ_sym, konQ_sym, pgln_sym, atpEG_sym, atpEN_sym = _g6pd_cha_symbols(m)
     kf    = vals[kf_sym]
     kr    = vals[kr_sym]
     koffQ = vals[koffQ_sym]
@@ -84,6 +87,7 @@ function cha_macro_readoffs_G6PD(m, logθ; keq::Real)
     Ki_NADPH  = get(named, :Ki_NADPH, Inf)  # = g[G6P]/g[G6P·NADPH]; Inf when no E·G6P·NADPH dead-end
     Ki_ATP    = get(named, :Ki_ATP, Inf)              # Inf when no free-E ATP dead-end
     Ki_ATP_EG = atpEG_sym === nothing ? Inf : vals[atpEG_sym]  # Inf when no E·G6P ATP dead-end
+    Ki_ATP_EN = atpEN_sym === nothing ? Inf : vals[atpEN_sym]  # Inf when no E·NADP ATP dead-end
     Kd_6PGLn  = vals[pgln_sym]      # = K6 (step-6 PGLn binding), NOT macro :Ki_6PGLn
 
     # Km_NADP = alpha*Kd_NADP/C  =>  alpha = (Km_NADP/Kd_NADP)*C  (same from Km_G6P/Kd_G6P).
@@ -92,7 +96,7 @@ function cha_macro_readoffs_G6PD(m, logθ; keq::Real)
     Km_NADPH_rev = koffQ / konQ     # productive NADPH release equilibrium of v2
     Et = vals[:E_total]
 
-    (; Kd_NADP, Kd_G6P, Kd_6PGLn, alpha, Km_NADPH_rev, Ki_NADPH, Ki_ATP, Ki_ATP_EG,
+    (; Kd_NADP, Kd_G6P, Kd_6PGLn, alpha, Km_NADPH_rev, Ki_NADPH, Ki_ATP, Ki_ATP_EG, Ki_ATP_EN,
        koffQ, konQ, kf, kr, Et,
        Keq = get(vals, :Keq, NaN),
        Km_NADP_apparent = named[:Km_NADP],
@@ -111,7 +115,8 @@ function cha_micro_from_macro_G6PD(mac; koffQ::Real)
     konQ    = koffQ / mac.Km_NADPH_rev
 
     (; mac.Kd_NADP, mac.Kd_G6P, mac.Kd_6PGLn, alpha, mac.Km_NADPH_rev,
-       mac.Ki_NADPH, mac.Ki_ATP, mac.Ki_ATP_EG, koffQ, konQ, kf, kr, mac.Et,
+       mac.Ki_NADPH, mac.Ki_ATP, mac.Ki_ATP_EG,
+       Ki_ATP_EN = get(mac, :Ki_ATP_EN, Inf), koffQ, konQ, kf, kr, mac.Et,
        Keq = get(mac, :Keq, NaN),
        Km_NADP_apparent = get(mac, :Km_NADP_apparent, NaN),
        Km_G6P_apparent  = get(mac, :Km_G6P_apparent, NaN))

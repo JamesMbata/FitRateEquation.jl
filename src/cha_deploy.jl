@@ -24,6 +24,7 @@
 #       K8  = Ki_ATP                  (ATP dead-end on free E)
 #       K9  = Ki_ATP_EG               (ATP dead-end on E.G6P, distinct from Ki_ATP)
 #       K10 = Ki_NADPH                (NADPH dead-end on E.G6P, the forward cross-term Ki)
+#       [:atp_g6p_pocket variant] K_ATPinh_ENADP = Ki_ATP_EN (ATP on E.NADP) replaces K9.
 #       [:no_atp variant] the two ATP dead-ends above are ABSENT (no K8/K9 ATP slot) and the
 #         sole remaining NADPH dead-end occupies K8 instead -- see the inline comment in the
 #         G6PD branch of `_deploy_micro_map` below.
@@ -100,6 +101,7 @@ function _deploy_micro_map(enzyme::Symbol, coords::AbstractDict; release_rate::R
         haskey(coords, :Ki_NADPH)  && (micro[:K_NADPH_EG6P]  = coords[:Ki_NADPH])
         haskey(coords, :Ki_ATP)    && (micro[:K_ATPinh_E]    = coords[:Ki_ATP])
         haskey(coords, :Ki_ATP_EG) && (micro[:K_ATPinh_EG6P] = coords[:Ki_ATP_EG])
+        haskey(coords, :Ki_ATP_EN) && (micro[:K_ATPinh_ENADP] = coords[:Ki_ATP_EN])  # :atp_g6p_pocket
         return micro
     elseif enzyme === :PGD
         # PGD's free basis keeps NADP→E·PGA (K_NADP_EPGA = old K4 = alpha·Kd_NADP), so unlike
