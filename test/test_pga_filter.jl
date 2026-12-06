@@ -39,12 +39,12 @@ end
     @test :PGA ∉ keys(cfg.metabolites)                       # Dataset coordinates unchanged
     df = read_corpus(cfg)
     @test :PGA in propertynames(df)
-    @test nrow(df) == 890
+    @test nrow(df) == 830                                    # the ATP-free corpus (ccecf7c)
     @test count(>(0.0), df.PGA) == 22                        # Beutler 1986 Fig 2a carryover, in M
     @test maximum(df.PGA) ≈ 78.8e-6
-    @test count(>(0.0), df.ATP) == 46
-    @test nrow(FitRateEquation.drop_pga_rows(df)) == 890 - 22
-    @test nrow(FitRateEquation.drop_atp_and_pga_rows(df)) == 890 - 46 - 22   # no row has both
+    @test count(>(0.0), df.ATP) == 0                          # the 830-row corpus carries no ATP rows
+    @test nrow(FitRateEquation.drop_pga_rows(df)) == 830 - 22
+    @test nrow(FitRateEquation.drop_atp_and_pga_rows(df)) == 830 - 0 - 22   # no row has both
     # PGD already has PGA as a metabolite; the optional column must not be added a second time.
     @test count(==(:PGA), propertynames(read_corpus(pgd_config()))) == 1
 end
@@ -62,7 +62,7 @@ end
     fit_consensus_equation(:g6pd; variants=[:no_g6p_both_deadends], smoke=true, nprocs=1,
                            outdir=outdir, row_filter=FitRateEquation.drop_pga_rows)
     fc = CSV.read(joinpath(outdir, "fit_corpus.csv"), DataFrame)
-    @test nrow(fc) == 890 - 22                 # PGA rows dropped, ATP rows KEPT
+    @test nrow(fc) == 830 - 22                 # PGA rows dropped (the corpus has no ATP rows to keep)
     @test all(fc.PGA .<= 0.0)
-    @test count(>(0.0), fc.ATP) == 46
+    @test count(>(0.0), fc.ATP) == 0
 end
