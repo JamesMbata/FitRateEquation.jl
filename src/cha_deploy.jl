@@ -63,14 +63,15 @@ export cha_deploy_micro
 # release_rate / release_eq.
 function _deploy_micro_map(enzyme::Symbol, coords::AbstractDict; release_rate::Real,
                            release_eq::Real, mech=nothing, variant::Symbol = :_deploy)
-    variant = FitRateEquation.canonical_variant(enzyme, variant)
+    law = ChaFit._cha_law(enzyme, variant)
     # PGD fully-RE (fiber-free): map the 6 core RE dissociation constants straight to the RE
     # binding free-params — NO koff/kon fiber (release_rate/release_eq inert here, accepted only
     # for signature parity). Detailed balance fixes the ternary:
     # K_NADP_EPGA = alpha*Kd_NADP. The effector dead-ends map from the optional coords when present
-    # (V1 carries both ATP dead-ends; :K_NADPH_EPGA is a V3-only slot; the effectors-off :full_re
-    # mechanism carries none of them, so all three haskey-guards no-op there).
-    if enzyme === :PGD && variant === FitRateEquation.PGD_LAWS.full_re
+    # (`re_atpE_atpEnadp` carries both ATP dead-ends; :K_NADPH_EPGA is a
+    # `re_atpE_atpEnadp_nadphEpga`-only slot; the effectors-off `re` mechanism carries none of
+    # them, so all three haskey-guards no-op there).
+    if law === ChaLaws.cha_rate_PGD_fullRE
         micro = Dict{Symbol,Float64}(
             :K_NADP_E         => coords[:Kd_NADP],
             :K_PGA_E          => coords[:Kd_PGA],
@@ -87,7 +88,7 @@ function _deploy_micro_map(enzyme::Symbol, coords::AbstractDict; release_rate::R
     # G6PD fully-RE (fiber-free, no dead ends): the 5 coords map straight onto the 5 RE binding
     # free-params, NO koff/kon fiber (release_rate/release_eq inert). The free ternary basis is
     # G6P -> E·NADP, so K_G6P_ENADP = alpha*Kd_G6P (detailed-balance box, as the G6PD branch below).
-    if enzyme === :G6PD && variant === FitRateEquation.G6PD_LAWS.full_re
+    if law === ChaLaws.cha_rate_G6PD_fullRE
         return Dict{Symbol,Float64}(
             :K_NADP_E      => coords[:Kd_NADP],
             :K_G6P_E       => coords[:Kd_G6P],

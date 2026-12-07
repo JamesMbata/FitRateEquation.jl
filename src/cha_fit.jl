@@ -39,7 +39,7 @@
 
 module ChaFit
 
-export cha_coords, cha_macro_tuple, cha_haldane_kr, CHA_KDRU_DEFAULT
+export cha_coords, cha_form, cha_macro_tuple, cha_haldane_kr, CHA_KDRU_DEFAULT
 export cha_centered_logratio_loss, cha_absolute_logratio_loss
 export cha_fit_candidate, cha_coord_bounds
 export cha_apparent_km, cha_specificity, CHA_DEPLOY_RELEASE_RATE, CHA_ABS_RELEASE_RATE
@@ -66,46 +66,92 @@ using Statistics: median
 const CHA_KDRU_DEFAULT = 1.0
 
 # -----------------------------------------------------------------------------------------
-#   Free fit coordinates: the data-identifiable forward shape constants. EXCLUDES the gauge
-#   (kf, Et), the fixed release rate (release_rate = koffQ / koff and its on-rate konQ / kon), and
-#   the Haldane-determined reverse catalysis kr.
+#   Cha forms: which closed-form law a registered law fits, and its free fit coordinates.
+#   Both are DERIVED from the law's spec (src/law_names.jl): its steady-state product releases
+#   pick the Cha law, and each of its dead-end complexes adds one coordinate. So a registered
+#   law either fits exactly its own mechanism (test_cha_forms.jl checks every one against
+#   EnzymeRates) or is refused; it can never fall through to another law. (Before 0.13.0 the
+#   law and coords came from name checks, and PGD `re_atpE_atpEnadp`,
+#   `re_atpE_atpEnadp_nadphEpga`, `ssRu5P_ssNADPH_atpE_atpEnadp` and G6PD
+#   `re_atpE_atpEg6p_nadphEg6p` silently fit the default law.)
+#
+#   Each form: `release_ss` (the law's steady-state releases), `law`, `core` (the coords every
+#   law of the form carries) and `deadends` (dead-end token => coord). `order` is the canonical
+#   coordinate order, the order of the CMA-ES vector: existing laws' orders must not change.
+#   Free fit coordinates exclude the gauge (kf, Et), the fixed release rate (koffQ / koff and its
+#   on-rate) and the Haldane-determined reverse catalysis kr.
 # -----------------------------------------------------------------------------------------
+const _CHA_FORMS = Dict{Symbol,Vector{NamedTuple}}(
+    :G6PD => [
+        (release_ss = [:NADPH], law = cha_rate_G6PD,
+         order = [:Kd_NADP, :Kd_G6P, :Kd_6PGLn, :alpha, :Ki_NADPH, :Ki_ATP, :Ki_ATP_EG,
+                  :Km_NADPH_rev],
+         core = [:Kd_NADP, :Kd_G6P, :Kd_6PGLn, :alpha, :Km_NADPH_rev],
+         deadends = Dict("nadphEg6p" => :Ki_NADPH, "atpE" => :Ki_ATP, "atpEg6p" => :Ki_ATP_EG)),
+        # Fully-RE (fiber-free): no promoted release, no dead ends. Kd_NADPH is the single
+        # competitive NADPH constant (forward inhibition and reverse release).
+        (release_ss = Symbol[], law = cha_rate_G6PD_fullRE,
+         order = [:Kd_NADP, :Kd_G6P, :alpha, :Kd_NADPH, :Kd_6PGLn],
+         core = [:Kd_NADP, :Kd_G6P, :alpha, :Kd_NADPH, :Kd_6PGLn],
+         deadends = Dict{String,Symbol}()),
+    ],
+    :PGD => [
+        (release_ss = [:Ru5P], law = cha_rate_PGD,
+         order = [:Kd_NADP, :Kd_PGA, :alpha, :Kd_CO2, :Ki_NADPH, :Ki_ATP, :Ki_ATP_EN,
+                  :Km_NADPH_rev],
+         core = [:Kd_NADP, :Kd_PGA, :alpha, :Kd_CO2, :Km_NADPH_rev],
+         deadends = Dict("nadphEpga" => :Ki_NADPH, "atpE" => :Ki_ATP, "atpEnadp" => :Ki_ATP_EN)),
+        # Fully-RE (fiber-free): no promoted release, no separate reverse Km. Kd_NADPH is the
+        # single competitive NADPH constant (Km_NADPH_rev ≡ Kd_NADPH); Kd_Ru5P is a real RE coord.
+        (release_ss = Symbol[], law = cha_rate_PGD_fullRE,
+         order = [:Kd_NADP, :Kd_PGA, :alpha, :Kd_NADPH, :Kd_Ru5P, :Kd_CO2, :Ki_ATP, :Ki_ATP_EN,
+                  :Ki_NADPH],
+         core = [:Kd_NADP, :Kd_PGA, :alpha, :Kd_NADPH, :Kd_Ru5P, :Kd_CO2],
+         deadends = Dict("atpE" => :Ki_ATP, "atpEnadp" => :Ki_ATP_EN, "nadphEpga" => :Ki_NADPH)),
+    ],
+)
+
+# The registered spec of a law (`:_deploy` = the enzyme's default law).
+function _law_spec(enzyme::Symbol, variant::Symbol)
+    haskey(_CHA_FORMS, enzyme) ||
+        error("cha_coords: unknown enzyme $enzyme (expected :G6PD or :PGD)")
+    v = FitRateEquation.canonical_variant(enzyme, variant)
+    v === :_deploy && (v = FitRateEquation.deploy_variant(enzyme))
+    only(x.spec for x in FitRateEquation.consensus_variants(enzyme) if Symbol(x.name) === v), v
+end
+
+_release_token(release_ss) = FitRateEquation.law_release_token(FitRateEquation.LawSpec(
+    release_ss, Tuple{Vector{Symbol},Symbol}[], Dict{Symbol,Vector{Symbol}}()))
+
+"""
+    cha_form(enzyme, variant) -> (law, coords)
+
+The closed-form Cha law a registered law fits and its free fit coordinates (relative scale), both
+derived from the law's spec. Errors for a law that no Cha law implements.
+"""
+function cha_form(enzyme::Symbol, variant::Symbol = :_deploy)
+    spec, name = _law_spec(enzyme, variant)
+    i = findfirst(f -> f.release_ss == spec.release_ss, _CHA_FORMS[enzyme])
+    regime = FitRateEquation.law_release_token(spec)
+    i === nothing && error("the $enzyme law `:$name` has no Cha-form rate law: no closed-form " *
+        "law implements its steady-state releases ($regime). FitRateEquation fits only " *
+        join((_release_token(f.release_ss) for f in _CHA_FORMS[enzyme]), " or ") *
+        " laws of $enzyme.")
+    form = _CHA_FORMS[enzyme][i]
+    have = Set(form.core)
+    for tok in FitRateEquation.law_deadend_tokens(spec)
+        haskey(form.deadends, tok) || error("the $enzyme law `:$name` has no Cha-form rate law: " *
+            "the $regime Cha law does not implement its dead-end `$tok`.")
+        push!(have, form.deadends[tok])
+    end
+    form.law, filter(in(have), form.order)
+end
+
 # `scale=:absolute` appends the turnover coord `:kcat` for G6PD (the single source of truth
 # for the parameter vector — bounds, the CMA-ES vector, pins, and _assert_pin_is_coord all key
 # off this). For every relative-mode caller (the default) the returned coord set is unchanged.
 function cha_coords(enzyme::Symbol, variant::Symbol=:_deploy; scale::Symbol=:relative)
-    variant = FitRateEquation.canonical_variant(enzyme, variant)
-    G = FitRateEquation.G6PD_LAWS; P = FitRateEquation.PGD_LAWS
-    base = if enzyme === :G6PD
-        variant === G.full_re ?
-            # Fully-RE (fiber-free): no promoted-release fiber, no dead ends, no ATP. Kd_NADPH is
-            # the single competitive NADPH constant (forward inhibition and reverse release).
-            [:Kd_NADP, :Kd_G6P, :alpha, :Kd_NADPH, :Kd_6PGLn] :
-        variant === G.no_atp ?
-            [:Kd_NADP, :Kd_G6P, :Kd_6PGLn, :alpha, :Ki_NADPH, :Km_NADPH_rev] :
-        variant === G.no_g6p_nadph_deadend ?
-            [:Kd_NADP, :Kd_G6P, :Kd_6PGLn, :alpha, :Ki_ATP, :Ki_ATP_EG, :Km_NADPH_rev] :
-        variant === G.no_g6p_atp_deadend ?
-            [:Kd_NADP, :Kd_G6P, :Kd_6PGLn, :alpha, :Ki_NADPH, :Ki_ATP, :Km_NADPH_rev] :
-        variant === G.no_g6p_both_deadends ?
-            [:Kd_NADP, :Kd_G6P, :Kd_6PGLn, :alpha, :Ki_ATP, :Km_NADPH_rev] :
-            [:Kd_NADP, :Kd_G6P, :Kd_6PGLn, :alpha, :Ki_NADPH, :Ki_ATP, :Ki_ATP_EG,
-             :Km_NADPH_rev]
-    elseif enzyme === :PGD
-        variant === P.full_re ?
-            # Fully-RE (fiber-free): NO promoted-release fiber DOF, NO separate forward Ki_NADPH.
-            # Kd_NADPH is the single competitive NADPH constant (Km_NADPH_rev ≡ Kd_NADPH); Kd_Ru5P
-            # is a real RE coord. Effector coords (:Ki_ATP/:Ki_ATP_EN/:Ki_NADPH) are appended by
-            # the config only when the dead-ends are enabled (default OFF).
-            [:Kd_NADP, :Kd_PGA, :alpha, :Kd_NADPH, :Kd_Ru5P, :Kd_CO2] :
-        variant === P.no_atp ?
-            # ATP-free cha_base: both ATP dead-ends dropped (Ki_ATP, Ki_ATP_EN -> Inf).
-            [:Kd_NADP, :Kd_PGA, :alpha, :Kd_CO2, :Ki_NADPH, :Km_NADPH_rev] :
-            [:Kd_NADP, :Kd_PGA, :alpha, :Kd_CO2, :Ki_NADPH, :Ki_ATP, :Ki_ATP_EN,
-             :Km_NADPH_rev]
-    else
-        error("cha_coords: unknown enzyme $enzyme (expected :G6PD or :PGD)")
-    end
+    base = cha_form(enzyme, variant)[2]
     (enzyme === :G6PD && scale === :absolute) ? vcat(base, :kcat) : base
 end
 
@@ -124,12 +170,7 @@ end
 # The rate law an (enzyme, variant) fits. Everything enzyme-specific in the loss below dispatches
 # on this function's type, so choosing the law once fixes the types of the whole row loop. Taking
 # these choices at run time from `enzyme::Symbol` on every row is what made the loss slow.
-function _cha_law(enzyme::Symbol, variant::Symbol = :_deploy)
-    variant = FitRateEquation.canonical_variant(enzyme, variant)
-    enzyme === :G6PD && return variant === FitRateEquation.G6PD_LAWS.full_re ? cha_rate_G6PD_fullRE : cha_rate_G6PD
-    enzyme === :PGD  && return variant === FitRateEquation.PGD_LAWS.full_re  ? cha_rate_PGD_fullRE  : cha_rate_PGD
-    error("_cha_law: unknown enzyme $enzyme (expected :G6PD or :PGD)")
-end
+_cha_law(enzyme::Symbol, variant::Symbol = :_deploy) = cha_form(enzyme, variant)[1]
 
 # Keq_app = Kd_6PGLn * Km_NADPH_rev * kf / (Kd_NADP * Kd_G6P * alpha * kr).
 # release_eq == Km_NADPH_rev on the G6PD fiber.
@@ -156,8 +197,11 @@ end
     coords[:Kd_NADPH] * coords[:Kd_6PGLn] * kf /
     (coords[:Kd_NADP] * coords[:Kd_G6P] * coords[:alpha] * keq)
 
-# Default release equilibrium per (enzyme, variant) law (see module header). The variant only
-# changes the law for :full_re; every other variant resolves to the same law as before.
+# True for the fully-RE laws, which have no promoted SS-release fiber (C = 1).
+_fiber_free(::Union{typeof(cha_rate_PGD_fullRE),typeof(cha_rate_G6PD_fullRE)}) = true
+_fiber_free(::Any) = false
+
+# Default release equilibrium per (enzyme, variant) law (see module header).
 _default_release_eq(enzyme::Symbol, coords, variant::Symbol = :_deploy) =
     _default_release_eq(_cha_law(enzyme, variant), coords)
 @inline _default_release_eq(::typeof(cha_rate_G6PD), coords) = coords[:Km_NADPH_rev]
@@ -214,7 +258,7 @@ end
        alpha     = coords[:alpha],
        Kd_CO2    = coords[:Kd_CO2],
        Km_NADPH_rev = coords[:Km_NADPH_rev],
-       Ki_NADPH  = coords[:Ki_NADPH],
+       Ki_NADPH  = get(coords, :Ki_NADPH,  Inf),
        Ki_ATP    = get(coords, :Ki_ATP,    Inf),   # Inf for :no_atp (term absent)
        Ki_ATP_EN = get(coords, :Ki_ATP_EN, Inf),
        koff = koff, kon = kon, kf = kf, kr = krv, Et = Et,
@@ -503,9 +547,7 @@ function cha_apparent_km(enzyme::Symbol, coords::AbstractDict, which::Symbol;
                          release_rate::Real = CHA_DEPLOY_RELEASE_RATE,
                          variant::Symbol = :_deploy)
     # Fully-RE PGD and G6PD are fiber-free: C = 1, so apparent Km == alpha*Kd exactly.
-    variant = FitRateEquation.canonical_variant(enzyme, variant)
-    C = ((enzyme === :PGD && variant === FitRateEquation.PGD_LAWS.full_re) ||
-         (enzyme === :G6PD && variant === FitRateEquation.G6PD_LAWS.full_re)) ? 1.0 : 1 + kf / release_rate
+    C = _fiber_free(_cha_law(enzyme, variant)) ? 1.0 : 1 + kf / release_rate
     kd = which === :Km_PGA  ? coords[:Kd_PGA] :
          which === :Km_NADP ? coords[:Kd_NADP] :
          which === :Km_G6P  ? coords[:Kd_G6P] :

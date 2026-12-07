@@ -36,7 +36,8 @@ _points(lo, hi, n; seed=1) = (rng = MersenneTwister(seed);
                               [lo .+ (hi .- lo) .* rand(rng, length(lo)) for _ in 1:n])
 
 const _RELATIVE_CASES = [
-    (:G6PD, :ssNADPH_atpE_atpEg6p_nadphEg6p), (:G6PD, :re_atpE_atpEg6p_nadphEg6p), (:G6PD, :ssNADPH_nadphEg6p),
+    # (G6PD `re_atpE_atpEg6p_nadphEg6p` left this list in 0.13.0: it has no Cha-form law.)
+    (:G6PD, :ssNADPH_atpE_atpEg6p_nadphEg6p), (:G6PD, :ssNADPH_nadphEg6p),
     (:G6PD, :ssNADPH_atpE_atpEg6p), (:G6PD, :ssNADPH_atpE_nadphEg6p), (:G6PD, :ssNADPH_atpE),
     (:PGD, :ssRu5P_atpE_atpEnadp_nadphEpga), (:PGD, :ssRu5P_nadphEpga), (:PGD, :re)]
 

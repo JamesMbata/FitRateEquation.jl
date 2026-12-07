@@ -100,6 +100,22 @@ const LAW_GRAMMAR = r"^(re|ss[A-Za-z0-9]+(_ss[A-Za-z0-9]+)*)(_[a-z0-9]+E[a-z0-9]
               sum(length(FRE.consensus_variants(e)) for e in (:G6PD, :PGD))
     end
 
+    # 0.13.0 changed what four laws FIT, on purpose (test_cha_forms.jl): before it they silently
+    # fit the default law, so their frozen coords/modes record that bug. Their mechanisms, rates
+    # and row filters are unchanged. Expected coords/modes now:
+    changed_0130 = Dict(
+        "PGD.RE_rate_eq" => (
+            coords = ["Kd_NADP", "Kd_PGA", "alpha", "Kd_NADPH", "Kd_Ru5P", "Kd_CO2", "Ki_ATP",
+                      "Ki_ATP_EN"],
+            modes = ["mode1"]),
+        "PGD.+NADPH_deadend_rate_eq" => (
+            coords = ["Kd_NADP", "Kd_PGA", "alpha", "Kd_NADPH", "Kd_Ru5P", "Kd_CO2", "Ki_ATP",
+                      "Ki_ATP_EN", "Ki_NADPH"],
+            modes = ["mode1", "mode2"]),
+        "PGD.SS_NADPH_release_rate_eq" => (coords = "error: ErrorException",
+                                           modes = "error: ErrorException"),
+        "G6PD.RE_rate_eq" => (coords = "error: ErrorException", modes = "error: ErrorException"),
+    )
     @testset "rename changed names only (fingerprints frozen before the rename)" begin
         fps = TOML.parsefile(joinpath(@__DIR__, "fixtures", "law_fingerprints.toml"))
         @test length(fps) == 13
@@ -113,9 +129,10 @@ const LAW_GRAMMAR = r"^(re|ss[A-Za-z0-9]+(_ss[A-Za-z0-9]+)*)(_[a-z0-9]+E[a-z0-9]
                 @test now["fitted_params"] == old["fitted_params"]
                 @test now["metabolites"]   == old["metabolites"]
                 @test now["rates"]         ≈ old["rates"]  rtol = 1e-12
-                @test now["coords"]        == old["coords"]
+                exp = get(changed_0130, key, (coords = old["coords"], modes = old["modes"]))
+                @test now["coords"]        == exp.coords
                 @test now["filter"]        == old["filter"]
-                @test now["modes"]         == old["modes"]
+                @test now["modes"]         == exp.modes
             end
         end
     end

@@ -96,11 +96,7 @@ _cha_adapter_tuple(a::ChaAdapter, keq::Real) =
     ChaFit.cha_macro_tuple(a.enzyme, a.coords; keq = keq, variant = a.variant)
 
 function EnzymeRates.rate_equation(a::ChaAdapter, concs, params)
-    ratefn = a.enzyme === :G6PD ? (a.variant === G6PD_LAWS.full_re ? ChaLaws.cha_rate_G6PD_fullRE :
-                                                                      ChaLaws.cha_rate_G6PD) :
-             a.enzyme === :PGD  ? (a.variant === PGD_LAWS.full_re ? ChaLaws.cha_rate_PGD_fullRE :
-                                                                    ChaLaws.cha_rate_PGD) :
-             error("ChaAdapter rate_equation: unknown enzyme $(a.enzyme)")
+    ratefn = ChaFit._cha_law(a.enzyme, a.variant)
     keq = hasproperty(params, :Keq) ? Float64(params.Keq) : a.default_keq
     m   = _cha_adapter_tuple(a, keq)
     return ratefn(m; ChaFit._cha_row_kwargs(a.enzyme, concs)...)

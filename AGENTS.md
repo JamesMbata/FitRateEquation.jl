@@ -64,6 +64,18 @@ Every registered law is named for its mechanism, generated from one declaration 
 | PGD | `ssRu5P_ssNADPH_atpE_atpEnadp` | `SS_NADPH_release_rate_eq` |
 | PGD | `re_atpE_atpEnadp_nadphEpga` | `+NADPH_deadend_rate_eq` |
 
+**Which law a name fits (since 0.13.0).** The Cha path derives both the closed-form law and
+its free coordinates from the law's `LawSpec` (`ChaFit.cha_form`, `_CHA_FORMS` in
+`src/cha_fit.jl`): the steady-state releases pick the law (`ssNADPH` / `ssRu5P` → the promoted
+law `cha_rate_G6PD` / `cha_rate_PGD`; `re` → the fully-RE law), and each dead-end token adds one
+coordinate. A law no closed form implements is refused with an error: G6PD
+`re_atpE_atpEg6p_nadphEg6p` (dead-ends on the fully-RE base) and PGD
+`ssRu5P_ssNADPH_atpE_atpEnadp` (two steady-state releases). `test/test_cha_forms.jl` checks every
+registered law's fitted law against its own EnzymeRates mechanism (rtol 1e-9). Before 0.13.0 the
+law and coordinates came from name checks, so those two laws and PGD `re_atpE_atpEnadp` and
+`re_atpE_atpEnadp_nadphEpga` all silently fit the default law; runs of them before 0.13.0 are
+fits of the default law under another name.
+
 The pre-0.12.0 names still resolve through `canonical_variant(enzyme, name)` (a once-per-name
 deprecation warning); `:default` is `deploy_variant(enzyme)`; `describe_law(enzyme, name)` says
 what a name means. Every name-keyed site canonicalises first, then branches on the canonical

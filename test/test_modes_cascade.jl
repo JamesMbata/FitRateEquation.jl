@@ -50,7 +50,10 @@ end
     # DEFAULT (anchor_reverse=false since 0.9.0): Km_NADPH_rev is fit; Mode 1 pins nothing.
     # Opt-in (anchor_reverse=true): the reverse channel is anchored in EVERY mode, and Mode 1
     # pins ONLY that anchor (the de-conflation contract when the data cannot separate the terms).
-    for variant in (:re_atpE_atpEg6p_nadphEg6p, :ssNADPH_atpE_atpEg6p_nadphEg6p)
+    # (`re_atpE_atpEg6p_nadphEg6p` was checked here too until 0.13.0, when it was found to fit the
+    # default law; it has no Cha-form law, so the Cha path now refuses it.)
+    @test_throws ErrorException rp(:G6PD, :re_atpE_atpEg6p_nadphEg6p, :mode1)
+    for variant in (:ssNADPH_atpE_atpEg6p_nadphEg6p,)
         @test isempty(rp(:G6PD, variant, :mode1))
         @test Set(keys(rp(:G6PD, variant, :mode2))) == Set([:Ki_ATP, :Ki_NADPH])
         @test rp(:G6PD, variant, :mode1) == rp(:G6PD, variant, :mode1; anchor_reverse=false)
