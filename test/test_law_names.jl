@@ -27,7 +27,7 @@ const LAW_GRAMMAR = r"^(re|ss[A-Za-z0-9]+(_ss[A-Za-z0-9]+)*)(_[a-z0-9]+E[a-z0-9]
                         :ssNADPH_atpE, :re])
         @test p == Set([:ssRu5P_atpE_atpEnadp_nadphEpga, :ssRu5P_nadphEpga, :re,
                         :re_atpE_atpEnadp, :ssRu5P_ssNADPH_atpE_atpEnadp,
-                        :re_atpE_atpEnadp_nadphEpga])
+                        :re_atpE_atpEnadp_nadphEpga, :ssRu5P_atpE_atpEpga_nadphEpga])
     end
 
     @testset "law_name edge cases" begin
@@ -43,7 +43,9 @@ const LAW_GRAMMAR = r"^(re|ss[A-Za-z0-9]+(_ss[A-Za-z0-9]+)*)(_[a-z0-9]+E[a-z0-9]
         for enz in (:G6PD, :PGD)
             names = sort([Symbol(v.name) for v in FRE.consensus_variants(enz)])
             al = FRE._wiring(enz).aliases
-            @test sort(collect(values(al))) == names          # one old name per law, onto
+            # One old name per law that existed before 0.12.0; laws added later have none.
+            since_0120 = enz === :PGD ? [:ssRu5P_atpE_atpEpga_nadphEpga] : Symbol[]
+            @test sort(collect(values(al))) == setdiff(names, since_0120)
             @test isempty(intersect(keys(al), names))         # an old name never shadows a new one
         end
         FRE._reset_alias_warnings!()

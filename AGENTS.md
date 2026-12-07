@@ -45,7 +45,7 @@ Every registered law is named for its mechanism, generated from one declaration 
   steady-state release in release order (`ssNADPH`; PGD `ssRu5P`, `ssRu5P_ssNADPH`).
   Catalysis is always the steady-state gauge step and is never spelled out.
 - **dead-end:** `<ligand>E<bound ligands>`, all lowercase except the enzyme `E`: `atpE` (ATP on
-  free E), `atpEg6p`, `nadphEg6p` (G6PD), `atpEnadp`, `nadphEpga` (PGD). Tokens are sorted as
+  free E), `atpEg6p`, `nadphEg6p` (G6PD), `atpEnadp`, `atpEpga`, `nadphEpga` (PGD). Tokens are sorted as
   strings; no tokens means no dead-ends.
 
 | Enzyme | Name | Pre-0.12.0 name |
@@ -63,6 +63,7 @@ Every registered law is named for its mechanism, generated from one declaration 
 | PGD | `re_atpE_atpEnadp` | `RE_rate_eq` |
 | PGD | `ssRu5P_ssNADPH_atpE_atpEnadp` | `SS_NADPH_release_rate_eq` |
 | PGD | `re_atpE_atpEnadp_nadphEpga` | `+NADPH_deadend_rate_eq` |
+| PGD | `ssRu5P_atpE_atpEpga_nadphEpga` | none (new in 0.13.0: ATP vs NADP⁺, dead-ends on E and E·PGA) |
 
 **Which law a name fits (since 0.13.0).** The Cha path derives both the closed-form law and
 its free coordinates from the law's `LawSpec` (`ChaFit.cha_form`, `_CHA_FORMS` in

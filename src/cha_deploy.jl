@@ -134,6 +134,7 @@ function _deploy_micro_map(enzyme::Symbol, coords::AbstractDict; release_rate::R
         )
         haskey(coords, :Ki_ATP)    && (micro[:K_ATPinh_E]     = coords[:Ki_ATP])
         haskey(coords, :Ki_ATP_EN) && (micro[:K_ATPinh_ENADP] = coords[:Ki_ATP_EN])
+        haskey(coords, :Ki_ATP_EP) && (micro[:K_ATPinh_EPGA]  = coords[:Ki_ATP_EP])
         return micro
     else
         error("cha_deploy_micro: unknown enzyme $enzyme (expected :G6PD or :PGD)")

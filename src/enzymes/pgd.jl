@@ -36,6 +36,9 @@ const _PGD_FORMS = Dict{Symbol,Vector{Symbol}}(:E => Symbol[], :E_G => [:PGA], :
 # _PGD_KI_RATIO).
 const _PGD_NADPH_FWD_FORMS = [:E_G]
 
+# The NADP+-free forms, where ATP binds when it competes with NADP+ instead of PGA.
+const _PGD_ATP_NADP_POCKET_FORMS = [:E, :E_G]
+
 # The registered laws, declared once as specs; each law's NAME is generated from its spec
 # (src/law_names.jl), and the mechanism is built from the same spec by `_pgd_mech`.
 #   release_ss: the steady-state product releases in release order (CO2 is released first, always
@@ -72,6 +75,13 @@ const _PGD_SPECS = (
     # literature ATP inhibition is not supported by the (ATP-free) corpus or by preliminary bench
     # data, so this fits the consensus law without the effectively-pinned ATP terms.
     no_atp                   = _pgd_law([:Ru5P], [(_PGD_NADPH_FWD_FORMS, :NADPH)]),
+    # ATP vs NADP+ (0.13.0): cha_base with ATP moved from the PGA pocket to the NADP+ pocket, so
+    # it binds the NADP+-free forms [E, E·PGA] and is competitive vs NADP+ (cha_base binds
+    # [E, E·NADP], competitive vs PGA). Cottreau 1975 Fig 15A alone cannot tell the two sites
+    # apart; the 2026-11-18 best-CV beam law put ATP against NADP+. Evaluation-only.
+    # A new law: its role key is not a pre-0.12.0 name, so it is not a deprecated alias.
+    atp_nadp_pocket          = _pgd_law([:Ru5P], [(_PGD_ATP_NADP_POCKET_FORMS, :ATP),
+                                                  (_PGD_NADPH_FWD_FORMS, :NADPH)]),
 )
 
 # Canonical law names by role (the role keys are the pre-0.12.0 names, kept for the alias table,
@@ -147,6 +157,7 @@ register_enzyme!(EnzymeWiring(
     # Pre-0.12.0 names resolve to the canonical names: the role keys of _PGD_SPECS, except the V3
     # law, whose old name was "+NADPH_deadend_rate_eq".
     aliases = merge(
-        Dict{Symbol,Symbol}(k => v for (k, v) in pairs(PGD_LAWS) if k !== :v3_nadph_deadend),
+        Dict{Symbol,Symbol}(k => v for (k, v) in pairs(PGD_LAWS)
+                            if k ∉ (:v3_nadph_deadend, :atp_nadp_pocket)),
         Dict{Symbol,Symbol}(Symbol("+NADPH_deadend_rate_eq") => PGD_LAWS.v3_nadph_deadend)),
 ))

@@ -98,9 +98,10 @@ const _CHA_FORMS = Dict{Symbol,Vector{NamedTuple}}(
     :PGD => [
         (release_ss = [:Ru5P], law = cha_rate_PGD,
          order = [:Kd_NADP, :Kd_PGA, :alpha, :Kd_CO2, :Ki_NADPH, :Ki_ATP, :Ki_ATP_EN,
-                  :Km_NADPH_rev],
+                  :Ki_ATP_EP, :Km_NADPH_rev],
          core = [:Kd_NADP, :Kd_PGA, :alpha, :Kd_CO2, :Km_NADPH_rev],
-         deadends = Dict("nadphEpga" => :Ki_NADPH, "atpE" => :Ki_ATP, "atpEnadp" => :Ki_ATP_EN)),
+         deadends = Dict("nadphEpga" => :Ki_NADPH, "atpE" => :Ki_ATP, "atpEnadp" => :Ki_ATP_EN,
+                         "atpEpga" => :Ki_ATP_EP)),
         # Fully-RE (fiber-free): no promoted release, no separate reverse Km. Kd_NADPH is the
         # single competitive NADPH constant (Km_NADPH_rev ≡ Kd_NADPH); Kd_Ru5P is a real RE coord.
         (release_ss = Symbol[], law = cha_rate_PGD_fullRE,
@@ -262,7 +263,10 @@ end
        Ki_ATP    = get(coords, :Ki_ATP,    Inf),   # Inf for :no_atp (term absent)
        Ki_ATP_EN = get(coords, :Ki_ATP_EN, Inf),
        koff = koff, kon = kon, kf = kf, kr = krv, Et = Et,
-       Keq = keq)
+       Keq = keq) |>
+    # ATP on E·PGA (the ATP-vs-NADP+ law only). Appended only when it is a coord, so every other
+    # law's tuple keeps its fields (frozen-loss test); cha_rate_PGD defaults it to Inf.
+    t -> _with_dead_end(t, coords, :Ki_ATP_EP)
 end
 
 # PGD fully-RE variant: NO promoted SS-release fiber (no koff/kon; C=1). The reverse arm is
