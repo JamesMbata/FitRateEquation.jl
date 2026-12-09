@@ -51,7 +51,7 @@ Pkg.add(url="https://github.com/JamesMbata/FitRateEquation.jl")
 ```
 
 **What gets installed:** FitRateEquation.jl depends on another package,
-EnzymeRates.jl (0.9.1 or later 0.9.x), that does the low-level rate-equation
+EnzymeRates.jl (0.11.1 or later, up to 0.12.x), that does the low-level rate-equation
 algebra. EnzymeRates.jl is published in Julia's central package registry, so
 Julia finds and installs it automatically. FitRateEquation.jl itself is not in
 the registry, which is why it is added by its "git URL" (the web address of
@@ -302,9 +302,9 @@ julia --project bin/fitrateequation g6pd --smoke
 
 **`Pkg.add(url=...)` for FitRateEquation.jl fails, or complains it can't find
 EnzymeRates:** run `Pkg.Registry.update()` so your copy of the general registry
-knows EnzymeRates 0.9.1, then retry. If your environment already holds an older
+knows EnzymeRates 0.11.1, then retry. If your environment already holds an older
 EnzymeRates installed by URL, remove it first (`Pkg.rm("EnzymeRates")`):
-FitRateEquation.jl requires EnzymeRates 0.9.x.
+FitRateEquation.jl requires EnzymeRates 0.11 or 0.12.
 
 **Julia complains about your Julia version, or something doesn't precompile:**
 FitRateEquation.jl requires **Julia 1.11 or later**. Run `julia --version` in

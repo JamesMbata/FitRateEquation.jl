@@ -19,20 +19,33 @@ producing on this forward-saturation-dominated corpus (the binding *order* is no
 identifiable from the data; see `docs/G6PD_session_context.md` and
 `docs/PGD_session_context.md` in the sibling `PPP_Experiments` repo).
 
-> **EnzymeRates dependency:** this package runs on **upstream EnzymeRates 0.9.x**
-> (`DenisTitovLab/EnzymeRates.jl`, registered in General; `[compat]` pins `0.9.1`).
+> **EnzymeRates dependency:** this package runs on **upstream EnzymeRates 0.11 / 0.12**
+> (`DenisTitovLab/EnzymeRates.jl`; `[compat]` is `0.11.1, 0.12`; 0.12.0 had not reached General
+> when this was written, so a registry resolve gives 0.11.1 and 0.12.0 is checked from its git tag).
 > EnzymeRates >= 0.6 names constants structurally (`K_EG6P_to_E_G6P`,
 > `k_ENADPH_to_E_NADPH`); FRE keeps the 0.5.0 composition-semantic names as its own
 > vocabulary and translates at the boundary in `src/core/er_names.jl`. **Never call
-> `EnzymeRates.rate_equation` / `fitted_params` / `parameters` / `substrates` /
-> `_dependent_param_exprs` / `_raw_symbolic_rate_polys` directly — use the `er_*`
-> wrappers**, or names will not match. `test/test_enzymerates_names.jl` replays a
-> 0.5.0-generated oracle (`test/fixtures/er050_oracle.toml`) through the layer.
-> It is self-contained — it vendors the data loader / mechanism builder /
+> EnzymeRates' rate law, parameter lists or `Derivation` internals directly — use the `er_*`
+> wrappers** (`er_fitted_params`, `er_rate_equation`, `er_dependent_params`,
+> `er_denominator_terms`, ...), or names will not match. `er_names.jl` is the ONLY file that
+> reads EnzymeRates' private `Derivation._solve` / `_law` and the fields of its public
+> `Mechanism` / `CatalyticScheme` / `Step`: EnzymeRates 0.11+ exposes the rate law only as a
+> compiled function, so the independent-constant set, the Haldane / Wegscheider relations and
+> the denominator polynomial are read there. A new EnzymeRates release that moves those internals
+> is fixed in that one file; `test/test_enzymerates_names.jl` (0.5.0 oracle:
+> `test/fixtures/er050_oracle.toml`) and `test/test_er_derivation_oracle.jl` (0.9.1 oracle:
+> `test/fixtures/er091_denominator_oracle.toml`, regenerate with `gen_er091_denominator_oracle.jl`
+> on a 0.9.1 env) are the acceptance checks.
+> **The FRE basis:** upstream picks each mechanism's independent constants by its own elimination
+> order, and 0.11/0.12's differs from 0.9.1's for the substrate-binding Wegscheider square.
+> FRE's fitted vector, `free_params` and every fixture are in 0.9.1's choice, so `_fre_basis`
+> re-solves that relation by exact rational substitution and hands upstream ITS independents.
+> The package is self-contained — it vendors the data loader / mechanism builder /
 > gauge helpers under `src/core/` (formerly borrowed from `fitting/mechanism_id/`).
 > Mechanism topologies are written with terse opaque form names in
-> `src/enzymes/<enzyme>.jl`; the builder auto-derives the decomposed call notation
-> `E(NADP,G6P)` the upstream DSL requires. Rate-constant references use FRE's (EnzymeRates 0.5.0)
+> `src/enzymes/<enzyme>.jl`; the builder derives each form's composition and emits the bare
+> composition-named form (`ENADPG6P`; modifiers tagged `inh`, `EATPinhG6P`) EnzymeRates sees.
+> Rate-constant references use FRE's (EnzymeRates 0.5.0)
 > composition-semantic names (`K_NADP_E`, `koff_NADPH_E`, `k_EG6PNADP_to_ENADPHPGLn`,
 > …).
 
@@ -148,7 +161,7 @@ read `Kd_NADPH`'s class in `macro_constants.csv`. Every code path is guarded on
 `enzyme === :G6PD && variant === :full_re`, so the other G6PD variants are unchanged.
 Evaluation-only: not deployed into `PentosePhosphatePathway.jl` by this package.
 
-The numeric Cha laws are exactness-anchored against `EnzymeRates.rate_equation` for
+The numeric Cha laws are exactness-anchored against the EnzymeRates rate law (`er_rate_equation`) for
 the real micro mechanism at **120/120 @ rtol 1e-10** — this exactness anchor is
 carried forward as the package's `test/test_cha_laws.jl` / `test_cha_pgd_laws.jl`
 suite (the original derivation notebooks, `derivations/cha_derive_{g6pd,pgd}.py`,
