@@ -139,7 +139,7 @@ you what the law is: `<release>_<dead-end>_<dead-end>…`.
   rapid-equilibrium. Catalysis is always the one steady-state step, so it is not spelled out.
 - Each following part is a rapid-equilibrium dead-end complex: the ligand that binds, then a
   capital `E` (the enzyme), then whatever is already bound. `atpE` is ATP on free enzyme;
-  `nadphEg6p` is NADPH on E·G6P; `atpEnadp` is ATP on E·NADP. No dead-end parts means no
+  `nadphEg6p` is NADPH on E·G6P; `atpEnadp` is ATP on E·NADP; `atpEpga` is ATP on E·PGA. No dead-end parts means no
   dead-ends. So `re` alone is the fully rapid-equilibrium law with no dead-ends, and
   `re_atpE_atpEg6p_nadphEg6p` is the same release regime *with* the three dead-ends.
 
@@ -154,14 +154,15 @@ The default law is also available as `:default`. The names used before 0.12.0 st
 | G6PD | `ssNADPH_atpE_nadphEg6p` | `no_g6p_atp_deadend` | ablation: drops the E·G6P·ATP dead-end |
 | G6PD | `ssNADPH_atpE_atpEg6p` | `no_g6p_nadph_deadend` | ablation: drops the E·G6P·NADPH dead-end |
 | G6PD | `ssNADPH_atpE` | `no_g6p_both_deadends` | ablation: drops both G6P dead-ends |
-| G6PD | `re_atpE_atpEg6p_nadphEg6p` | `RE_rate_eq` | the same dead-ends with NADPH release rapid-equilibrium (conflation diagnostic; not deployable) |
+| G6PD | `re_atpE_atpEg6p_nadphEg6p` | `RE_rate_eq` | the same dead-ends with NADPH release rapid-equilibrium (a registered mechanism only: no Cha-form law carries dead-ends on the fully rapid-equilibrium G6PD base, so fitting it is refused; before 0.13.0 it silently fit the default law) |
 | G6PD | `re` | `full_re` | fully rapid-equilibrium, no dead ends and no ATP term: textbook reversible random Bi-Bi with NADPH as a plain competitive product (evaluation only; ATP-bearing and PGA-bearing rows filtered out) |
 | PGD | **`ssRu5P_atpE_atpEnadp_nadphEpga`** (consensus law, not deployed; PentosePhosphatePathway.jl still uses an older C2 law; the default) | `cha_base` | Topham Bi-Ter, steady-state Ru5P release, ATP dead-ends on E and E·NADP, NADPH dead-end on E·PGA |
 | PGD | `re` | `full_re` | fully rapid-equilibrium (evaluation only) |
 | PGD | `ssRu5P_nadphEpga` | `no_atp` | ATP-free: the consensus law with both ATP dead-ends removed (evaluation only; keeps every row) |
-| PGD | `re_atpE_atpEnadp` | `RE_rate_eq` | ATP dead-ends only, every release rapid-equilibrium (registered; not a documented fit target) |
-| PGD | `ssRu5P_ssNADPH_atpE_atpEnadp` | `SS_NADPH_release_rate_eq` | ATP dead-ends only, Ru5P and NADPH release steady-state (registered; not a documented fit target) |
-| PGD | `re_atpE_atpEnadp_nadphEpga` | `+NADPH_deadend_rate_eq` | the E·PGA NADPH dead-end on the rapid-equilibrium base (registered; not a documented fit target) |
+| PGD | `re_atpE_atpEnadp` | `RE_rate_eq` | fully rapid-equilibrium with the ATP dead-ends on E and E·NADP (evaluation only; keeps every row; fits its own law since 0.13.0, before which it fit the default law) |
+| PGD | `ssRu5P_ssNADPH_atpE_atpEnadp` | `SS_NADPH_release_rate_eq` | ATP dead-ends only, Ru5P and NADPH release steady-state (a registered mechanism only: no Cha-form law has two steady-state releases, so fitting it is refused; before 0.13.0 it silently fit the default law) |
+| PGD | `ssRu5P_atpE_atpEpga_nadphEpga` | (new in 0.13.0) | the consensus law with ATP competitive vs NADP⁺ instead of PGA: ATP dead-ends on E and E·PGA (evaluation only; keeps every row) |
+| PGD | `re_atpE_atpEnadp_nadphEpga` | `+NADPH_deadend_rate_eq` | the same plus the E·PGA NADPH dead-end (evaluation only; keeps every row; fits its own law since 0.13.0, before which it fit the default law) |
 
 To fit one, name it, for example `fit_consensus_equation(:g6pd; variants=[:ssNADPH_nadphEg6p])`
 or `fit_consensus_equation(:pgd; variants=[:re])`.

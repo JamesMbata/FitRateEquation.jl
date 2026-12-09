@@ -211,6 +211,7 @@ const _VARIANT_ROW_FILTERS = Dict{Tuple{Symbol,Symbol},Function}(
     (:PGD,  PGD_LAWS.cha_base)                  => identity,
     (:PGD,  PGD_LAWS.full_re)                   => drop_atp_rows,
     (:PGD,  PGD_LAWS.no_atp)                    => identity,
+    (:PGD,  PGD_LAWS.atp_nadp_pocket)           => identity,
 )
 
 # Flat list of independent fit-tasks across all cells: one `:main` per cell, then one
