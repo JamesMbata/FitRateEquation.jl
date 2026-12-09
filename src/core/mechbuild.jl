@@ -78,7 +78,7 @@ then evaluate it through the surface macro.
 `regs` declares extra metabolites (e.g. the dead-end ligand `ATP`) so they are
 recognized as species — not enzyme forms — in any dead-end binding step. NADPH
 is already a declared product, so it needs no regulator entry to dead-end-bind.
-A `regulators:` line is emitted only when `regs` is non-empty.
+A `modifiers:` line is emitted only when `regs` is non-empty.
 """
 function _mech(subs::Vector{Symbol}, prods::Vector{Symbol}, steps::Vector;
                regs::Vector{Symbol}=Symbol[])

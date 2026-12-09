@@ -1,7 +1,9 @@
 enzymerates_version = "0.9.1"
 
 [[mechanisms]]
+dependent_params = ["K_NADP_EG6P", "k_ENADPHPGLn_to_EG6PNADP"]
 enzyme = "G6PD"
+fitted_params = ["K_ATPinh_E", "K_ATPinh_EG6P", "K_G6P_E", "K_G6P_ENADP", "K_NADPH_E", "K_NADPH_EG6P", "K_NADP_E", "K_PGLn_ENADPH", "k_EG6PNADP_to_ENADPHPGLn"]
 variant = "re_atpE_atpEg6p_nadphEg6p"
 
     [[mechanisms.points]]
@@ -92,7 +94,9 @@ variant = "re_atpE_atpEg6p_nadphEg6p"
         k_EG6PNADP_to_ENADPHPGLn = 1.0
         k_ENADPHPGLn_to_EG6PNADP = 0.3312009143615028
 [[mechanisms]]
+dependent_params = ["K_NADP_EG6P", "k_ENADPHPGLn_to_EG6PNADP"]
 enzyme = "G6PD"
+fitted_params = ["K_ATPinh_E", "K_ATPinh_EG6P", "K_G6P_E", "K_G6P_ENADP", "K_NADPH_EG6P", "K_NADP_E", "K_PGLn_ENADPH", "k_EG6PNADP_to_ENADPHPGLn", "koff_NADPH_E", "kon_NADPH_E"]
 variant = "ssNADPH_atpE_atpEg6p_nadphEg6p"
 
     [[mechanisms.points]]
@@ -207,7 +211,9 @@ variant = "ssNADPH_atpE_atpEg6p_nadphEg6p"
         koff_NADPH_E = 2.2218617896211374e-6
         kon_NADPH_E = 2.8109827101959056e-6
 [[mechanisms]]
+dependent_params = ["K_NADP_EG6P", "k_ENADPHPGLn_to_EG6PNADP"]
 enzyme = "G6PD"
+fitted_params = ["K_G6P_E", "K_G6P_ENADP", "K_NADPH_EG6P", "K_NADP_E", "K_PGLn_ENADPH", "k_EG6PNADP_to_ENADPHPGLn", "koff_NADPH_E", "kon_NADPH_E"]
 variant = "ssNADPH_nadphEg6p"
 
     [[mechanisms.points]]
@@ -304,7 +310,9 @@ variant = "ssNADPH_nadphEg6p"
         koff_NADPH_E = 0.00019644148795213895
         kon_NADPH_E = 0.0006047131852992642
 [[mechanisms]]
+dependent_params = ["K_NADP_EG6P", "k_ENADPHPGLn_to_EG6PNADP"]
 enzyme = "G6PD"
+fitted_params = ["K_ATPinh_E", "K_ATPinh_EG6P", "K_G6P_E", "K_G6P_ENADP", "K_NADP_E", "K_PGLn_ENADPH", "k_EG6PNADP_to_ENADPHPGLn", "koff_NADPH_E", "kon_NADPH_E"]
 variant = "ssNADPH_atpE_atpEg6p"
 
     [[mechanisms.points]]
@@ -410,7 +418,9 @@ variant = "ssNADPH_atpE_atpEg6p"
         koff_NADPH_E = 1.2357242434563527e-5
         kon_NADPH_E = 0.0007994118510756183
 [[mechanisms]]
+dependent_params = ["K_NADP_EG6P", "k_ENADPHPGLn_to_EG6PNADP"]
 enzyme = "G6PD"
+fitted_params = ["K_ATPinh_E", "K_G6P_E", "K_G6P_ENADP", "K_NADPH_EG6P", "K_NADP_E", "K_PGLn_ENADPH", "k_EG6PNADP_to_ENADPHPGLn", "koff_NADPH_E", "kon_NADPH_E"]
 variant = "ssNADPH_atpE_nadphEg6p"
 
     [[mechanisms.points]]
@@ -516,7 +526,9 @@ variant = "ssNADPH_atpE_nadphEg6p"
         koff_NADPH_E = 9.497771716637966e-6
         kon_NADPH_E = 2.439862425877261e-5
 [[mechanisms]]
+dependent_params = ["K_NADP_EG6P", "k_ENADPHPGLn_to_EG6PNADP"]
 enzyme = "G6PD"
+fitted_params = ["K_ATPinh_E", "K_G6P_E", "K_G6P_ENADP", "K_NADP_E", "K_PGLn_ENADPH", "k_EG6PNADP_to_ENADPHPGLn", "koff_NADPH_E", "kon_NADPH_E"]
 variant = "ssNADPH_atpE"
 
     [[mechanisms.points]]
@@ -613,7 +625,9 @@ variant = "ssNADPH_atpE"
         koff_NADPH_E = 1.236512369774693e-6
         kon_NADPH_E = 3.404533309224931e-5
 [[mechanisms]]
+dependent_params = ["K_NADP_EG6P", "k_ENADPHPGLn_to_EG6PNADP"]
 enzyme = "G6PD"
+fitted_params = ["K_G6P_E", "K_G6P_ENADP", "K_NADPH_E", "K_NADP_E", "K_PGLn_ENADPH", "k_EG6PNADP_to_ENADPHPGLn"]
 variant = "re"
 
     [[mechanisms.points]]
@@ -686,7 +700,9 @@ variant = "re"
         k_EG6PNADP_to_ENADPHPGLn = 1.0
         k_ENADPHPGLn_to_EG6PNADP = 0.09826827695906785
 [[mechanisms]]
+dependent_params = ["K_PGA_ENADP", "k_ECO2NADPHRu5P_to_ENADPPGA"]
 enzyme = "PGD"
+fitted_params = ["K_ATPinh_E", "K_ATPinh_ENADP", "K_CO2_ENADPHRu5P", "K_NADPH_E", "K_NADP_E", "K_NADP_EPGA", "K_PGA_E", "K_Ru5P_ENADPH", "k_ENADPPGA_to_ECO2NADPHRu5P"]
 variant = "re_atpE_atpEnadp"
 
     [[mechanisms.points]]
@@ -777,7 +793,9 @@ variant = "re_atpE_atpEnadp"
         k_ECO2NADPHRu5P_to_ENADPPGA = 0.1016964368471123
         k_ENADPPGA_to_ECO2NADPHRu5P = 1.0
 [[mechanisms]]
+dependent_params = ["K_PGA_ENADP", "k_ECO2NADPHRu5P_to_ENADPPGA"]
 enzyme = "PGD"
+fitted_params = ["K_ATPinh_E", "K_ATPinh_ENADP", "K_CO2_ENADPHRu5P", "K_NADP_E", "K_NADP_EPGA", "K_PGA_E", "k_ENADPPGA_to_ECO2NADPHRu5P", "koff_NADPH_E", "koff_Ru5P_ENADPH", "kon_NADPH_E", "kon_Ru5P_ENADPH"]
 variant = "ssRu5P_ssNADPH_atpE_atpEnadp"
 
     [[mechanisms.points]]
@@ -916,7 +934,9 @@ variant = "ssRu5P_ssNADPH_atpE_atpEnadp"
         kon_NADPH_E = 4.155181408141906e-6
         kon_Ru5P_ENADPH = 2.0260887979160372e-5
 [[mechanisms]]
+dependent_params = ["K_PGA_ENADP", "k_ECO2NADPHRu5P_to_ENADPPGA"]
 enzyme = "PGD"
+fitted_params = ["K_ATPinh_E", "K_ATPinh_ENADP", "K_CO2_ENADPHRu5P", "K_NADPH_E", "K_NADPH_EPGA", "K_NADP_E", "K_NADP_EPGA", "K_PGA_E", "K_Ru5P_ENADPH", "k_ENADPPGA_to_ECO2NADPHRu5P"]
 variant = "re_atpE_atpEnadp_nadphEpga"
 
     [[mechanisms.points]]
@@ -1013,7 +1033,9 @@ variant = "re_atpE_atpEnadp_nadphEpga"
         k_ECO2NADPHRu5P_to_ENADPPGA = 9.035020652839117
         k_ENADPPGA_to_ECO2NADPHRu5P = 1.0
 [[mechanisms]]
+dependent_params = ["K_PGA_ENADP", "k_ECO2NADPHRu5P_to_ENADPPGA"]
 enzyme = "PGD"
+fitted_params = ["K_ATPinh_E", "K_ATPinh_ENADP", "K_CO2_ENADPHRu5P", "K_NADPH_E", "K_NADPH_EPGA", "K_NADP_E", "K_NADP_EPGA", "K_PGA_E", "k_ENADPPGA_to_ECO2NADPHRu5P", "koff_Ru5P_ENADPH", "kon_Ru5P_ENADPH"]
 variant = "ssRu5P_atpE_atpEnadp_nadphEpga"
 
     [[mechanisms.points]]
@@ -1137,7 +1159,9 @@ variant = "ssRu5P_atpE_atpEnadp_nadphEpga"
         koff_Ru5P_ENADPH = 5.241489249300216e-6
         kon_Ru5P_ENADPH = 0.0005655494088452512
 [[mechanisms]]
+dependent_params = ["K_PGA_ENADP", "k_ECO2NADPHRu5P_to_ENADPPGA"]
 enzyme = "PGD"
+fitted_params = ["K_CO2_ENADPHRu5P", "K_NADPH_E", "K_NADP_E", "K_NADP_EPGA", "K_PGA_E", "K_Ru5P_ENADPH", "k_ENADPPGA_to_ECO2NADPHRu5P"]
 variant = "re"
 
     [[mechanisms.points]]
@@ -1216,7 +1240,9 @@ variant = "re"
         k_ECO2NADPHRu5P_to_ENADPPGA = 0.22328174446770963
         k_ENADPPGA_to_ECO2NADPHRu5P = 1.0
 [[mechanisms]]
+dependent_params = ["K_PGA_ENADP", "k_ECO2NADPHRu5P_to_ENADPPGA"]
 enzyme = "PGD"
+fitted_params = ["K_CO2_ENADPHRu5P", "K_NADPH_E", "K_NADPH_EPGA", "K_NADP_E", "K_NADP_EPGA", "K_PGA_E", "k_ENADPPGA_to_ECO2NADPHRu5P", "koff_Ru5P_ENADPH", "kon_Ru5P_ENADPH"]
 variant = "ssRu5P_nadphEpga"
 
     [[mechanisms.points]]
@@ -1321,3 +1347,129 @@ variant = "ssRu5P_nadphEpga"
         k_ENADPPGA_to_ECO2NADPHRu5P = 1.0
         koff_Ru5P_ENADPH = 3.7008701280414065e-5
         kon_Ru5P_ENADPH = 1.6752021893213654e-6
+[[mechanisms]]
+dependent_params = ["K_PGA_ENADP", "k_ECO2NADPHRu5P_to_ENADPPGA"]
+enzyme = "PGD"
+fitted_params = ["K_ATPinh_E", "K_ATPinh_EPGA", "K_CO2_ENADPHRu5P", "K_NADPH_E", "K_NADPH_EPGA", "K_NADP_E", "K_NADP_EPGA", "K_PGA_E", "k_ENADPPGA_to_ECO2NADPHRu5P", "koff_Ru5P_ENADPH", "kon_Ru5P_ENADPH"]
+variant = "ssRu5P_atpE_atpEpga_nadphEpga"
+
+    [[mechanisms.points]]
+    keq = 0.079
+    logtheta = [-5.4654882822281605, -5.070554914556631, -3.629672905864905, -4.373576007817907, -5.175584062211524, -5.516972643715089, -3.1315466074258858, -4.271619371908613, -5.194863639262871, -4.997404190644114]
+
+        [mechanisms.points.gauged]
+        1 = 1.0
+        "ATP^1" = 292070.8955008651
+        "ATP^1_CO2^1" = 3.934190207853892e14
+        "ATP^1_CO2^1_PGA^1" = 2.961701991245526e18
+        "ATP^1_PGA^1" = 2.198742071654054e9
+        "CO2^1" = 1.3469983721271667e9
+        "CO2^1_NADPH^1" = 3.1837802085196625e13
+        "CO2^1_NADPH^1_PGA^1" = 3.7719897593346575e18
+        "CO2^1_NADPH^1_Ru5P^1" = 1.587480364794514e8
+        "CO2^1_NADP^1" = 4.4293471004818125e14
+        "CO2^1_NADP^1_PGA^1" = 5.097546049074776e16
+        "CO2^1_PGA^1" = 2.517598335532843e13
+        "NADPH^1" = 23636.1102908526
+        "NADPH^1_PGA^1" = 2.8002927378286047e9
+        "NADPH^1_Ru5P^1" = 37242.2110099185
+        "NADP^1" = 328830.91710697697
+        "NADP^1_PGA^1" = 3.963075913425679e12
+        "PGA^1" = 18690.433393450032
+
+        [mechanisms.points.micro]
+        E_total = 1.0
+        K_ATPinh_E = 3.4238262538454058e-6
+        K_ATPinh_EPGA = 8.500512012939164e-6
+        K_CO2_ENADPHRu5P = 0.00023459950646217403
+        K_NADPH_E = 4.2308145786026794e-5
+        K_NADPH_EPGA = 6.674456974074402e-6
+        K_NADP_E = 3.0410765775855404e-6
+        K_NADP_EPGA = 0.0007386749859396738
+        K_PGA_E = 5.350330722402858e-5
+        K_PGA_ENADP = 0.012995909081254855
+        Keq = 0.079
+        k_ECO2NADPHRu5P_to_ENADPPGA = 2.0175788924547047
+        k_ENADPPGA_to_ECO2NADPHRu5P = 1.0
+        koff_Ru5P_ENADPH = 6.384639210293339e-6
+        kon_Ru5P_ENADPH = 1.0059949702636407e-5
+    [[mechanisms.points]]
+    keq = 0.079
+    logtheta = [-3.3133931356301547, -3.446910980585229, -3.290834880633697, -5.60827178563941, -3.498111142383777, -5.822661313509702, -5.821180451786808, -3.7249815068918934, -5.589626093476001, -3.0525234758942617]
+
+        [mechanisms.points.gauged]
+        1 = 1.0
+        "ATP^1" = 2057.75248880494
+        "ATP^1_CO2^1" = 2.5478842446911603e11
+        "ATP^1_CO2^1_PGA^1" = 1.8394121257975598e15
+        "ATP^1_PGA^1" = 1.485567834443247e7
+        "CO2^1" = 1.2381879057625966e8
+        "CO2^1_NADPH^1" = 5.024100789462174e13
+        "CO2^1_NADPH^1_PGA^1" = 2.0695656473016042e15
+        "CO2^1_NADPH^1_Ru5P^1" = 2.7302931774270215e11
+        "CO2^1_NADP^1" = 8.230910344642584e13
+        "CO2^1_NADP^1_PGA^1" = 3.1061468820172703e18
+        "CO2^1_PGA^1" = 6.573067082036749e11
+        "NADPH^1" = 405762.3859900202
+        "NADPH^1_PGA^1" = 1.6714471508482099e7
+        "NADPH^1_Ru5P^1" = 1.3975726826686603e8
+        "NADP^1" = 664754.5422092609
+        "NADP^1_PGA^1" = 1.3670650154682748e15
+        "PGA^1" = 5308.618386147468
+
+        [mechanisms.points.micro]
+        E_total = 1.0
+        K_ATPinh_E = 0.00048596709538218557
+        K_ATPinh_EPGA = 0.0003573460775782752
+        K_CO2_ENADPHRu5P = 0.0005118764146734262
+        K_NADPH_E = 2.464496549033491e-6
+        K_NADPH_EPGA = 0.00031760611655914467
+        K_NADP_E = 1.504314655265952e-6
+        K_NADP_EPGA = 1.5094528377480047e-6
+        K_PGA_E = 0.000188372930065842
+        K_PGA_ENADP = 0.00018901634232402153
+        Keq = 0.079
+        k_ECO2NADPHRu5P_to_ENADPPGA = 0.16305179474330495
+        k_ENADPPGA_to_ECO2NADPHRu5P = 1.0
+        koff_Ru5P_ENADPH = 2.572609722011182e-6
+        kon_Ru5P_ENADPH = 0.0008860873246982225
+    [[mechanisms.points]]
+    keq = 0.079
+    logtheta = [-5.880586823476408, -4.395588235463957, -3.342919590274314, -5.694005571208771, -4.245911860847325, -4.202832039772781, -4.28461907312339, -5.24521477896867, -4.55793507071278, -5.725654831517658]
+
+        [mechanisms.points.gauged]
+        1 = 1.0
+        "ATP^1" = 759603.2661910974
+        "ATP^1_CO2^1" = 3.503021836781348e16
+        "ATP^1_CO2^1_PGA^1" = 2.0167823667832324e20
+        "ATP^1_PGA^1" = 4.373237006175069e9
+        "CO2^1" = 4.611646622251456e10
+        "CO2^1_NADPH^1" = 2.2796154531205948e16
+        "CO2^1_NADPH^1_PGA^1" = 1.4288369114984731e20
+        "CO2^1_NADPH^1_Ru5P^1" = 7.399551559834887e7
+        "CO2^1_NADP^1" = 7.356784945641421e14
+        "CO2^1_NADP^1_PGA^1" = 1.564727613010949e20
+        "CO2^1_PGA^1" = 8.110932741030231e15
+        "NADPH^1" = 494317.0281350964
+        "NADPH^1_PGA^1" = 3.0983226351391582e9
+        "NADPH^1_Ru5P^1" = 33595.863681851115
+        "NADP^1" = 15952.620719342454
+        "NADP^1_PGA^1" = 1.223998656488172e14
+        "PGA^1" = 175879.32045561602
+
+        [mechanisms.points.micro]
+        E_total = 1.0
+        K_ATPinh_E = 1.316476698440663e-6
+        K_ATPinh_EPGA = 4.02171938560092e-5
+        K_CO2_ENADPHRu5P = 0.0004540256718286962
+        K_NADPH_E = 2.0229932271859767e-6
+        K_NADPH_EPGA = 5.6765979908259796e-5
+        K_NADP_E = 6.268562498872089e-5
+        K_NADP_EPGA = 5.192552866514714e-5
+        K_PGA_E = 5.685716759704873e-6
+        K_PGA_ENADP = 4.70975361003555e-6
+        Keq = 0.079
+        k_ECO2NADPHRu5P_to_ENADPPGA = 579.4305110844517
+        k_ENADPPGA_to_ECO2NADPHRu5P = 1.0
+        koff_Ru5P_ENADPH = 2.7673553485247025e-5
+        kon_Ru5P_ENADPH = 1.8808110535667894e-6

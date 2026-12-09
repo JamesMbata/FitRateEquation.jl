@@ -1,9 +1,10 @@
 #=
 Generate test/fixtures/er091_denominator_oracle.toml: what FRE's macro-collection layer
 produced on EnzymeRates 0.9.1 for every registered mechanism, at fixed random points --
-the gauged denominator coefficients (`gauged_denominator_coeffs`, keyed by the
-concentration monomial) and the full micro rate-constant map (`_micro_values`, fitted AND
-dependent constants, in FRE's 0.5.0 vocabulary).
+the fitted and dependent constant NAMES (which constants are independent), the gauged
+denominator coefficients (`gauged_denominator_coeffs`, keyed by the concentration monomial) and
+the full micro rate-constant map (`_micro_values`, fitted AND dependent constants, in FRE's
+0.5.0 vocabulary).
 
 test_er_derivation_oracle.jl replays it on the installed EnzymeRates, so the port off the
 0.9.1-only `_raw_symbolic_rate_polys` / `_dependent_param_exprs` internals must reproduce
@@ -22,6 +23,7 @@ out = Dict{String,Any}("enzymerates_version" => "0.9.1", "mechanisms" => Any[])
 for enz in (:G6PD, :PGD), v in FitRateEquation.consensus_variants(enz)
     m = v.mech
     nfree = length(FitRateEquation.free_params(m))
+    dep, _ = FitRateEquation.er_dependent_param_exprs(m)
     rng = Xoshiro(hash((enz, v.name)) % UInt32)
     points = Any[]
     for _ in 1:3
@@ -36,6 +38,8 @@ for enz in (:G6PD, :PGD), v in FitRateEquation.consensus_variants(enz)
             "micro" => Dict(string(s) => x for (s, x) in vals)))
     end
     push!(out["mechanisms"], Dict("enzyme" => string(enz), "variant" => string(v.name),
+                                  "fitted_params" => string.(collect(FitRateEquation.er_fitted_params(m))),
+                                  "dependent_params" => sort(string.(collect(keys(dep)))),
                                   "points" => points))
 end
 

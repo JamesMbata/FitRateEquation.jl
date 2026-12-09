@@ -3,8 +3,8 @@
 # =========================================================================================
 # fixtures/er091_denominator_oracle.toml (generated on EnzymeRates 0.9.1 by
 # fixtures/gen_er091_denominator_oracle.jl) records, for every registered mechanism at three
-# random points, the gauged denominator coefficients and the full micro rate-constant map
-# (independent AND dependent constants, FRE vocabulary). core/er_names.jl rebuilds both from
+# random points, which constants are independent / dependent, the gauged denominator
+# coefficients and the full micro rate-constant map (independent AND dependent, FRE vocabulary). core/er_names.jl rebuilds both from
 # EnzymeRates 0.11/0.12's independent-only law; every value must agree.
 using FitRateEquation
 using TOML
@@ -20,6 +20,11 @@ _rel(a, b) = abs(a - b) / max(abs(a), abs(b), eps())
         enz, var = Symbol(rec["enzyme"]), Symbol(rec["variant"])
         m = only(filter(v -> v.name === var, FitRateEquation.consensus_variants(enz))).mech
         @testset "$(enz) $(var)" begin
+            # WHICH constants are independent is part of the contract: FRE's fitted vector
+            # (and so every free-parameter position) is 0.9.1's, not upstream's.
+            @test string.(collect(FitRateEquation.er_fitted_params(m))) == rec["fitted_params"]
+            @test sort(string.(collect(FitRateEquation.er_dependent_params(m)))) ==
+                  rec["dependent_params"]
             for pt in rec["points"]
                 logθ = Float64.(pt["logtheta"]); keq = pt["keq"]
                 g = FitRateEquation.gauged_denominator_coeffs(m, logθ; keq = keq)
