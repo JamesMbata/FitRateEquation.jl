@@ -7,6 +7,8 @@ using Test
     include("test_enzymerates_names.jl")
     include("test_er_derivation_oracle.jl")
     include("test_law_names.jl")
+    include("test_cha_forms.jl")
+    include("test_cha_pgd_atp_nadp_pocket.jl")
     include("test_mechanisms.jl")
     include("test_cv.jl")
     include("test_promotable.jl")

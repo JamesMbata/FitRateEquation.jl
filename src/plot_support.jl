@@ -98,11 +98,7 @@ _cha_adapter_tuple(a::ChaAdapter, keq::Real) =
 # The adapter is a stand-in for an EnzymeRates mechanism wherever FRE evaluates a rate through
 # `er_rate_equation`; EnzymeRates >= 0.10 has no `rate_equation` function to extend.
 function er_rate_equation(a::ChaAdapter, concs, params::NamedTuple)
-    ratefn = a.enzyme === :G6PD ? (a.variant === G6PD_LAWS.full_re ? ChaLaws.cha_rate_G6PD_fullRE :
-                                                                      ChaLaws.cha_rate_G6PD) :
-             a.enzyme === :PGD  ? (a.variant === PGD_LAWS.full_re ? ChaLaws.cha_rate_PGD_fullRE :
-                                                                    ChaLaws.cha_rate_PGD) :
-             error("ChaAdapter rate_equation: unknown enzyme $(a.enzyme)")
+    ratefn = ChaFit._cha_law(a.enzyme, a.variant)
     keq = hasproperty(params, :Keq) ? Float64(params.Keq) : a.default_keq
     m   = _cha_adapter_tuple(a, keq)
     return ratefn(m; ChaFit._cha_row_kwargs(a.enzyme, concs)...)

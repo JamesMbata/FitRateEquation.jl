@@ -6,7 +6,7 @@ using Test
     vs = FitRateEquation.consensus_variants(:PGD)
     @test [v.name for v in vs] == [:re_atpE_atpEnadp, :ssRu5P_ssNADPH_atpE_atpEnadp,
                                    :re_atpE_atpEnadp_nadphEpga, :ssRu5P_atpE_atpEnadp_nadphEpga, :re,
-                                   :ssRu5P_nadphEpga]
+                                   :ssRu5P_nadphEpga, :ssRu5P_atpE_atpEpga_nadphEpga]
     v1 = vs[1].mech; v2 = vs[2].mech
     mets1 = Set(EnzymeRates.metabolites(v1))
     for s in (:NADP, :PGA, :Ru5P, :CO2, :NADPH, :ATP)

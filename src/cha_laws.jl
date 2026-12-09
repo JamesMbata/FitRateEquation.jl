@@ -178,6 +178,8 @@ function cha_rate_PGD(m; NADP=0.0, PGA=0.0, Ru5P=0.0, CO2=0.0, NADPH=0.0, ATP=0.
     Ki_NADPH     = m.Ki_NADPH        # = K11 ([PGA*NADPH] dead-end cross term, forward Ki)
     Ki_ATP       = m.Ki_ATP          # = K9  (ATP dead-end on free E)
     Ki_ATP_EN    = m.Ki_ATP_EN       # = K10 (ATP dead-end on E.NADP, distinct from Ki_ATP)
+    # ATP dead-end on E.PGA (the ATP-vs-NADP+ law only; absent => Inf => the term vanishes).
+    Ki_ATP_EP    = hasproperty(m, :Ki_ATP_EP) ? m.Ki_ATP_EP : Inf
     koff         = m.koff            # = k7f (Ru5P release/off)
     kon          = m.kon             # = k7r (Ru5P rebind/on)
     kf           = m.kf              # = k5f (catalysis fwd, gauge)
@@ -196,7 +198,8 @@ function cha_rate_PGD(m; NADP=0.0, PGA=0.0, Ru5P=0.0, CO2=0.0, NADPH=0.0, ATP=0.
              Q / Km_NADPH_rev +                 # E_2 (bare [NADPH], reverse release Km = K8)
              (B / Kd_PGA) * (Q / Ki_NADPH) +    # NADPH dead-end on E.PGA (forward Ki, K11)
              ATP / Ki_ATP +                     # ATP dead-end on free E (K9)
-             (A / Kd_NADP) * (ATP / Ki_ATP_EN)  # ATP dead-end on E.NADP (K10, distinct)
+             (A / Kd_NADP) * (ATP / Ki_ATP_EN) + # ATP dead-end on E.NADP (K10, distinct)
+             (B / Kd_PGA) * (ATP / Ki_ATP_EP)    # ATP dead-end on E.PGA (ATP-vs-NADP+ law)
 
     # Super-node S = {E_C <-> E_1}, RE-linked by CO2 (s = CO2/Kd_CO2). SS occupancy and net
     # flux per free E. Sources: catalysis kf*gAB into E_C, Ru5P-rebind kon*Ru5P*(Q/Km_NADPH_rev)
