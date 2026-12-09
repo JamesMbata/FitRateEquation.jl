@@ -3,10 +3,11 @@
 # builder helpers consensus_macro uses are kept (the ranking-panel machinery —
 # _subsets/_patterns/PanelSpec/_deadend_combos/build_panel — is dropped).
 #
-# The upstream @enzyme_mechanism DSL rejects opaque form names (E_NB) and requires
-# decomposed call notation E(NADP,G6P). `_mech` derives each form's bound-metabolite
-# composition from the step graph (`_form_compositions`) and emits call notation; the
-# terse opaque form names in enzymes/<enzyme>.jl are unchanged.
+# FRE's enzyme definitions (enzymes/<enzyme>.jl) use terse opaque form names (E_NB). `_mech`
+# derives each form's bound-metabolite composition from the step graph (`_form_compositions`)
+# and emits the composition-derived bare name EnzymeRates sees (`_composition_form_name`:
+# `ENADPG6P`-style, modifiers tagged `inh`). EnzymeRates 0.9 required call notation
+# `E(NADP,G6P)` for this; >= 0.10 takes a form as a plain identifier.
 
 # Per-row penalty for a predicted/observed rate-sign mismatch in the centered-log-ratio
 # loss. Vendored from the consensus_macro core/loss.jl const (the coeff-space
@@ -47,8 +48,21 @@ function _form_compositions(metset::Set{Symbol}, steps)
     comp
 end
 
+"""
+    _composition_form_name(comp, regs) -> Symbol
+
+The enzyme-form name EnzymeRates sees for a form holding the bound metabolites `comp`
+(sorted): `E` followed by each bound metabolite, a modifier (`regs`) tagged `inh`
+(`EATPinhG6P`), so the form names, and the constants named after them, match the
+vocabulary FRE has always used. The free enzyme is `E`. EnzymeRates >= 0.10 takes a form
+as a bare identifier, so this replaces the `E(m1, m2, ...)` call notation 0.9 required.
+"""
+_composition_form_name(comp::Vector{Symbol}, regs::Vector{Symbol}) =
+    isempty(comp) ? :E :
+    Symbol("E", join((x in regs ? string(x, "inh") : string(x) for x in comp)))
+
 # Build one `lhs op rhs` step Expr; `termexpr` maps each term Symbol to its emitted
-# form (default identity = opaque names; `_mech` passes a call-notation mapper).
+# form (default identity = opaque names; `_mech` passes the composition-name mapper).
 function _step(lhs::Vector{Symbol}, rhs::Vector{Symbol}, op::Symbol, termexpr=identity)
     mkside(syms) = length(syms) == 1 ? termexpr(syms[1]) : Expr(:call, :+, map(termexpr, syms)...)
     Expr(:call, op, mkside(lhs), mkside(rhs))
@@ -70,12 +84,18 @@ function _mech(subs::Vector{Symbol}, prods::Vector{Symbol}, steps::Vector;
                regs::Vector{Symbol}=Symbol[])
     metset = Set{Symbol}(vcat(subs, prods, regs))
     comp = _form_compositions(metset, steps)
-    # form symbol -> call-notation Expr (E / E(m1,m2,...)); metabolite -> bare symbol.
+    # form symbol -> bare composition-derived name; metabolite -> bare symbol.
     termexpr(x) = x in metset ? x :
-        (haskey(comp, x) ?
-            (isempty(comp[x]) ? :E : Expr(:call, :E, comp[x]...)) :
+        (haskey(comp, x) ? _composition_form_name(comp[x], regs) :
             error("_mech: enzyme form $x has no derivable composition " *
                   "(not reachable from :E via any binding/release step)"))
+    names = Dict{Symbol,Symbol}()          # emitted name -> the FRE form it came from
+    for x in keys(comp)
+        n = _composition_form_name(comp[x], regs)
+        (haskey(names, n) && names[n] !== x) &&
+            error("_mech: forms $(names[n]) and $x share the composition name $n")
+        names[n] = x
+    end
     stepblock = Expr(:block)
     for (lhs, rhs, op) in steps
         push!(stepblock.args, _step(lhs, rhs, op, termexpr))
@@ -85,7 +105,7 @@ function _mech(subs::Vector{Symbol}, prods::Vector{Symbol}, steps::Vector;
     steps_line = Expr(:call, :(:), :steps, stepblock)
     body = Expr(:block, sub_line, prod_line)
     if !isempty(regs)
-        push!(body.args, Expr(:tuple, Expr(:call, :(:), :regulators, regs[1]), regs[2:end]...))
+        push!(body.args, Expr(:tuple, Expr(:call, :(:), :modifiers, regs[1]), regs[2:end]...))
     end
     push!(body.args, steps_line)
     eval(:(@enzyme_mechanism $body))

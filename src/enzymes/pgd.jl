@@ -105,7 +105,7 @@ const _PGD_KI_MAP = Dict{MonoKey,Symbol}(
 )
 # Forward Ki_NADPH is the noncompetitive dead-end on E·PGA: read as the cross-term ratio
 # g[PGA]/g[PGA·NADPH], NOT the bare [NADPH] term (= reverse release Km). The cross
-# monomial is sorted by symbol (:NADPH < :PGA) to match `_split_mono`.
+# monomial is sorted by symbol (:NADPH < :PGA) to match `er_denominator_terms`.
 const _PGD_KI_RATIO = Dict{Symbol,Tuple{MonoKey,MonoKey}}(
     :Ki_NADPH => ([:PGA => 1], [:NADPH => 1, :PGA => 1]),
 )

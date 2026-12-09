@@ -1,16 +1,18 @@
 using Test, FitRateEquation, EnzymeRates
 
-@testset "PGD macro_collect reconstruction" begin
+# Rate fidelity is pinned elsewhere: test_enzymerates_names.jl replays the 0.5.0 rate values and
+# test_er_derivation_oracle.jl replays the 0.9.1 gauged denominator coefficients and micro
+# constants. This checks the denominator macro_collect gauges is well-formed: a free-enzyme
+# (concentration-free) term exists, and every coefficient is positive (D is a sum of
+# spanning-tree weights, so no cancellation can hide a sign or exponent bug).
+@testset "PGD macro_collect denominator is well-formed" begin
     for m in (mech.mech for mech in FitRateEquation.consensus_variants(:PGD))
         free = free_params(m); logθ = -3 .+ 2 .* rand(length(free)); keq = 0.079
-        concs = NamedTuple{Tuple(EnzymeRates.metabolites(m))}(
-            Tuple(rand()*1e-3 for _ in EnzymeRates.metabolites(m)))
-        num, den = er_raw_rate_polys(m)
+        bins = er_denominator_bins(m, build_params(m, logθ; keq=keq))
+        @test haskey(bins, Pair{Symbol,Int}[])
+        @test all(>(0), values(bins))
         vals = FitRateEquation._micro_values(m, logθ; keq=keq)
-        vnum = FitRateEquation._eval_poly(num, concs, vals)
-        vden = FitRateEquation._eval_poly(den, concs, vals)
-        vref = er_rate_equation(m, concs, build_params(m, logθ; keq=keq))
-        @test isapprox(vnum / vden, vref; rtol=1e-6)
+        @test all(isfinite, values(vals)) && all(>(0), values(vals))
     end
 end
 

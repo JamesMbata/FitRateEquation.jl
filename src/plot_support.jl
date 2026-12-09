@@ -95,7 +95,9 @@ EnzymeRates.metabolites(a::ChaAdapter) = Tuple(a.metab_syms)
 _cha_adapter_tuple(a::ChaAdapter, keq::Real) =
     ChaFit.cha_macro_tuple(a.enzyme, a.coords; keq = keq, variant = a.variant)
 
-function EnzymeRates.rate_equation(a::ChaAdapter, concs, params)
+# The adapter is a stand-in for an EnzymeRates mechanism wherever FRE evaluates a rate through
+# `er_rate_equation`; EnzymeRates >= 0.10 has no `rate_equation` function to extend.
+function er_rate_equation(a::ChaAdapter, concs, params::NamedTuple)
     ratefn = a.enzyme === :G6PD ? (a.variant === G6PD_LAWS.full_re ? ChaLaws.cha_rate_G6PD_fullRE :
                                                                       ChaLaws.cha_rate_G6PD) :
              a.enzyme === :PGD  ? (a.variant === PGD_LAWS.full_re ? ChaLaws.cha_rate_PGD_fullRE :
@@ -106,8 +108,6 @@ function EnzymeRates.rate_equation(a::ChaAdapter, concs, params)
     return ratefn(m; ChaFit._cha_row_kwargs(a.enzyme, concs)...)
 end
 
-# The adapter evaluates the Cha closed form (no upstream parameter names to translate).
-er_rate_equation(a::ChaAdapter, concs, params::NamedTuple) = EnzymeRates.rate_equation(a, concs, params)
 
 "Build a ChaAdapter for one (variant, mode). Curves are drawn at the fit-and-deploy release rate;
 keq is supplied per figure by the renderer (:Apparent_Keq path). `default_keq` is only a

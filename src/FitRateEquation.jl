@@ -19,7 +19,8 @@ include("core/gauge.jl")
 export Dataset, load_dataset, read_corpus, dataset_from_corpus, nrows
 export gauge_param, free_params, build_params, analytic_kcat
 export legacy_param_name, er_fitted_params, er_parameters, er_rate_equation
-export er_dependent_param_exprs, er_raw_rate_polys, er_reactions, er_substrates
+export er_dependent_params, er_dependent_values, er_denominator_terms, er_denominator_bins
+export er_reactions, er_substrates
 export _mechanism_steps, _deadend_forms, _deadend_step, _mech, _SIGN_PENALTY
 
 include("enzyme_wiring.jl")
