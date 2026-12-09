@@ -1,31 +1,13 @@
-# Macroscopic kinetic constants read from the Haldane-reduced symbolic rate law.
+# Macroscopic kinetic constants read from the Haldane-reduced rate law.
 #
-# EnzymeRates._raw_symbolic_rate_polys returns the RAW (num, den) POLYs whose
-# rate-constant symbols include DEPENDENT ones — Wegscheider-tied binding K's
-# (e.g. K3) and the Haldane-derived catalysis reverse k (k5r) — which are NOT in
-# build_params/fitted_params. We rebuild the full symbol->value map with the SAME
-# closures the generated rate_equation uses (EnzymeRates._dependent_param_exprs),
-# so num/den evaluate to exactly rate_equation. Gauged denominator coefficients
-# (each denominator term divided by the free-enzyme constant term) are the apparent
-# association constants; macro constants are read from them via the alias map (5.2).
-
-# Recursive numeric evaluation of a dependent-param / arithmetic Expr over a
-# Symbol=>value map (handles Number, Symbol, and :call Exprs with + - * / ^).
-function _eval_expr(e, vals)
-    e isa Number && return float(e)
-    e isa Symbol && return float(vals[e])
-    if e isa Expr && e.head === :call
-        op = e.args[1]
-        a = [_eval_expr(x, vals) for x in e.args[2:end]]
-        op === :+ && return sum(a)
-        op === :* && return prod(a)
-        op === :- && return length(a) == 1 ? -a[1] : a[1] - sum(a[2:end])
-        op === :/ && return a[1] / a[2]
-        op === :^ && return a[1] ^ a[2]
-        error("unhandled operator $op in dependent-param expr")
-    end
-    error("unhandled expr node $e ($(typeof(e)))")
-end
+# `er_denominator_bins` (core/er_names.jl) returns the rate law's denominator polynomial
+# summed by concentration monomial, with every rate constant substituted. EnzymeRates
+# >= 0.10 writes the law over its INDEPENDENT constants only (the dependent Wegscheider-tied
+# K's and the Haldane-derived reverse chemistry k are already substituted out), and
+# `er_dependent_values` gives those dependent constants from the same relations, so the
+# micro-constant map below is complete. Gauged denominator coefficients (each denominator
+# term divided by the free-enzyme constant term) are the apparent association constants;
+# macro constants are read from them via the alias map (5.2).
 
 # Complete rate-constant value map at logθ: independent params (+gauge, Keq,
 # E_total) from build_params, then the dependent params from the Haldane/
@@ -34,52 +16,14 @@ function _micro_values(mech, logθ; keq::Real)
     p = build_params(mech, logθ; keq=keq)
     vals = Dict{Symbol,Float64}()
     for s in keys(p); vals[s] = float(getfield(p, s)); end
-    dep_exprs, _ = er_dependent_param_exprs(mech)
-    for (sym, expr) in dep_exprs
-        vals[sym] = _eval_expr(expr, vals)
-    end
+    for (sym, v) in er_dependent_values(mech, p); vals[sym] = float(v); end
     vals
-end
-
-# Evaluate a raw POLY (Dict{monomial=>rational}) at concentrations `concs`
-# (NamedTuple) and a COMPLETE rate-constant value map `vals` (from _micro_values).
-function _eval_poly(poly, concs::NamedTuple, vals::AbstractDict)
-    metset = keys(concs)
-    total = 0.0
-    for (mono, coeff) in poly
-        term = float(coeff)
-        for (sym, e) in mono
-            base = sym in metset ? getfield(concs, sym) :
-                   haskey(vals, sym) ? vals[sym] :
-                   error("unknown POLY symbol $sym")
-            term *= float(base)^e
-        end
-        total += term
-    end
-    total
-end
-
-# Split a monomial into (concentration-part, rate-constant-part), each sorted.
-function _split_mono(mono, metset)
-    conc = Pair{Symbol,Int}[]; kpart = Pair{Symbol,Int}[]
-    for (s, e) in mono
-        push!(s in metset ? conc : kpart, s => e)
-    end
-    (sort!(conc; by=first), sort!(kpart; by=first))
 end
 
 "Gauged denominator coefficients keyed by concentration-monomial (Vector{Pair}).
  Each value is the numeric coefficient at θ divided by the constant (gauge) term."
 function gauged_denominator_coeffs(mech, logθ; keq::Real)
-    _, den = er_raw_rate_polys(mech)
-    metset = Set(EnzymeRates.metabolites(mech))
-    vals = _micro_values(mech, logθ; keq=keq)
-    bins = Dict{Vector{Pair{Symbol,Int}}, Float64}()
-    for (mono, coeff) in den
-        conc, kpart = _split_mono(mono, metset)
-        val = float(coeff) * prod((vals[s]^e for (s, e) in kpart); init=1.0)
-        bins[conc] = get(bins, conc, 0.0) + val
-    end
+    bins = er_denominator_bins(mech, build_params(mech, logθ; keq=keq))
     g0 = get(bins, Pair{Symbol,Int}[], 0.0)
     @assert g0 != 0 "denominator has no constant (free-enzyme) term to gauge"
     Dict(k => v / g0 for (k, v) in bins)

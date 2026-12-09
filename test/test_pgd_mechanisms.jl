@@ -35,16 +35,16 @@ end
     @test i !== nothing
     m = vs[i].mech
     # Free-enzyme (constant) denominator term must exist, else no gauge.
-    _, den = er_raw_rate_polys(m)
-    metset = Set(EnzymeRates.metabolites(m))
-    has_const = any(isempty(first(FitRateEquation._split_mono(mono, metset))) for (mono, _) in den)
+    den = er_denominator_terms(m)
+    has_const = any(isempty(t.conc) for t in den)
     @test has_const
     # Exactly one SS release step (Ru5P): is_eq=false, touches :Ru5P.
     steps = FitRateEquation._mechanism_steps(m)
     ss_releases = [st for st in steps if !st.is_eq && (:Ru5P in st.rhs_mets || :Ru5P in st.lhs_mets)]
     @test length(ss_releases) == 1
     # The forward-Ki cross channel [PGA·NADPH] is present (E·PGA dead-end).
-    @test any(occursin("PGA", string(mono)) && occursin("NADPH", string(mono)) for (mono, _) in den)
+    @test any(any(first(c) === :PGA for c in t.conc) && any(first(c) === :NADPH for c in t.conc)
+              for t in den)
 end
 
 @testset "PGD :re core: fully-RE topology, effectors OFF (6 RE free_params)" begin

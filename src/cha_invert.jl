@@ -32,10 +32,10 @@ export cha_macro_readoffs_G6PD, cha_micro_from_macro_G6PD
 # Bind the Cha rate-constant symbols to their UPSTREAM-EnzymeRates semantic names by SHAPE
 # (the imposed topology makes each unique). Upstream renamed rate constants from step-index
 # (k5f, k7f, K6) to composition-semantic (k_EG6PNADP_to_ENADPHPGLn, koff_NADPH_E, K_PGLn_ENADPH),
-# so we identify each by pattern rather than constructing `k<idx>f`. fitted_params holds the
-# independents; the Haldane-reverse chemistry rate is a DEPENDENT param (via _dependent_param_exprs).
+# so we identify each by pattern rather than constructing `k<idx>f`. er_fitted_params holds the
+# independents; the Haldane-reverse chemistry rate is a DEPENDENT param (er_dependent_params).
 _cha_all_ksyms(m) = vcat(collect(FitRateEquation.er_fitted_params(m)),
-                         [s for (s, _) in FitRateEquation.er_dependent_param_exprs(m)[1]])
+                         collect(FitRateEquation.er_dependent_params(m)))
 _is_kto(s) = (t = String(s); startswith(t, "k_") && occursin("_to_", t))   # chemistry k_<from>_to_<to>
 _ktoks(s)  = split(String(s), "_")                                          # K_<met>_<form> tokens
 function _only_sym(pool, pred, what)

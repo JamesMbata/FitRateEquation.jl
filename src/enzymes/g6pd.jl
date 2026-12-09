@@ -84,7 +84,7 @@ const _G6PD_KI_MAP = Dict{MonoKey,Symbol}(
 )
 # Forward Ki_NADPH is the noncompetitive dead-end on E·G6P: read as the cross-term
 # ratio g[G6P]/g[G6P·NADPH], NOT the bare [NADPH] term (= reverse release Km). The cross
-# monomial is sorted by symbol (:G6P < :NADPH) to match `_split_mono`.
+# monomial is sorted by symbol (:G6P < :NADPH) to match `er_denominator_terms`.
 const _G6PD_KI_RATIO = Dict{Symbol,Tuple{MonoKey,MonoKey}}(
     :Ki_NADPH => ([:G6P => 1], [:G6P => 1, :NADPH => 1]),
 )

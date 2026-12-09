@@ -21,9 +21,9 @@ const _ORACLE = TOML.parsefile(joinpath(@__DIR__, "fixtures", "er050_oracle.toml
         @testset "$(enz) $(var)" begin
             @test string.(collect(FitRateEquation.er_fitted_params(m))) == rec["fitted_params"]
             @test string.(collect(FitRateEquation.er_parameters(m))) == rec["parameters"]
-            dep, indep = FitRateEquation.er_dependent_param_exprs(m)
-            @test sort(string.(collect(keys(dep)))) == rec["dependent_params"]
-            @test string.(collect(indep)) == rec["fitted_params"]
+            @test sort(string.(collect(FitRateEquation.er_dependent_params(m)))) ==
+                  rec["dependent_params"]
+            @test string.(collect(FitRateEquation.er_fitted_params(m))) == rec["fitted_params"]
             @test string.(collect(EnzymeRates.metabolites(m))) == rec["metabolites"]
             @test string.(collect(FitRateEquation.er_substrates(m))) == rec["substrates"]
             steps = FitRateEquation._mechanism_steps(m)

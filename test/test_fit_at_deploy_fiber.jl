@@ -104,7 +104,7 @@ end
 
         # (3) the plotted curve: the adapter the renderer draws through.
         adapter = FitRateEquation.build_cha_adapter(enzyme, coords, r.variant, cfg.deploy_keq)
-        plotted = (c, keq) -> EnzymeRates.rate_equation(adapter, c, (; Keq=keq))
+        plotted = (c, keq) -> FitRateEquation.er_rate_equation(adapter, c, (; Keq=keq))
         @test isapprox(_independent_centered_loss(plotted, d), reported; rtol=1e-6)
     end
 end
